@@ -116,3 +116,25 @@ export function adjustAfterSet(ex, prev, plan) {
 }
 
 export const fmtLoad = (ex, load) => (ex.equip === 'bw' ? 'BW' : `${+load}`)
+
+const RAMPS = {
+  heavy: [[0.5, 8], [0.7, 5], [0.85, 2]],
+  medium: [[0.5, 10], [0.75, 6]],
+  light: [[0.5, 10]],
+}
+
+// Ramp-up sets toward today's working weight. Logged as ticks only — never
+// counted as working sets, volume or e1RM.
+export function rampSets(ex, workLoad) {
+  if (!ex.ramp || !workLoad) return []
+  const steps = RAMPS[ex.ramp].map(([pct, reps]) => ({ load: roundLoad(ex, workLoad * pct, 'down'), reps }))
+  if (ex.ramp === 'heavy' && ex.equip === 'barbell') steps.unshift({ load: 20, reps: 10 })
+  if (ex.ramp === 'heavy' && ex.equip === 'plates') steps.unshift({ load: 0, reps: 10 })
+  const out = []
+  for (const s of steps) {
+    const load = ex.equip === 'barbell' ? Math.max(20, s.load) : s.load
+    if (load >= workLoad || out.some((o) => o.load === load)) continue
+    out.push({ ...s, load })
+  }
+  return out
+}

@@ -54,6 +54,7 @@ if (import.meta.env.VITE_USE_EMULATOR) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
 }
 
+const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'activeId']
 const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900 }
 
 const stable = (v) => {
@@ -93,6 +94,7 @@ function buildChunks(s) {
       settings: s.settings,
       customFoods: s.customFoods,
       weights: s.weights,
+      activity: s.activity,
       activeId: s.activeId ?? null,
     },
   }
@@ -118,6 +120,7 @@ function assemble(chunks) {
     settings: { ...DEFAULT_SETTINGS, ...(meta.settings || {}) },
     customFoods: meta.customFoods || [],
     weights: meta.weights || [],
+    activity: meta.activity || {},
     activeId,
   }
 }
@@ -131,6 +134,7 @@ function mergeChunk(id, local, remote) {
       settings: local.settings || remote.settings,
       customFoods: unionBy(remote.customFoods, local.customFoods, 'id'),
       weights: unionBy(remote.weights, local.weights, 'date').sort((a, b) => a.date.localeCompare(b.date)),
+      activity: { ...(remote.activity || {}), ...(local.activity || {}) },
       activeId: local.activeId ?? remote.activeId ?? null,
     }
   }
@@ -194,7 +198,7 @@ function applyRemote(snap) {
 
   const next = assemble(result)
   const cur = useStore.getState()
-  const changed = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activeId'].some(
+  const changed = SYNCED_KEYS.some(
     (k) => stable(next[k]) !== stable(cur[k])
   )
   if (changed) {
@@ -241,7 +245,6 @@ const scheduleSave = (ms = 600) => {
   saveTimer = setTimeout(save, ms)
 }
 
-const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activeId']
 useStore.subscribe((s, p) => {
   if (applying || !uid) return
   if (SYNCED_KEYS.some((k) => s[k] !== p[k])) scheduleSave()

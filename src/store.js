@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { todayStr, uid } from './logic/dates'
 
-const DATA_KEYS = ['sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings']
+const DATA_KEYS = ['sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings', 'activity']
 
 const mapActive = (s, fn) => s.sessions.map((x) => (x.id === s.activeId ? fn(x) : x))
 
@@ -15,6 +15,7 @@ export const useStore = create(
       food: {},
       swaps: {},
       customFoods: [],
+      activity: {},
       rest: null,
       settings: { proteinTarget: 160, kcalTarget: 1900 },
 
@@ -37,6 +38,12 @@ export const useStore = create(
         })),
       deleteSet: (setId) =>
         set((s) => ({ sessions: mapActive(s, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== setId) })) })),
+      toggleWarm: (id) =>
+        set((s) => ({
+          sessions: mapActive(s, (x) => ({ ...x, warm: { ...x.warm, [id]: !x.warm?.[id] } })),
+        })),
+      logActivity: (date, patch) =>
+        set((s) => ({ activity: { ...s.activity, [date]: { ...(s.activity[date] || {}), ...patch } } })),
       toggleFlag: (key) =>
         set((s) => ({
           sessions: mapActive(s, (x) => ({ ...x, flags: { ...x.flags, [key]: !x.flags?.[key] } })),

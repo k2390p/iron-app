@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { dayById, SWAPS, EQUIP_LABEL } from '../data/program'
-import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad } from '../logic/progression'
+import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad, rampSets } from '../logic/progression'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
 import { Stepper, Sheet, Icon } from '../components/ui'
@@ -104,6 +104,8 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
     : { load: plan.load, reps: plan.reps, rir: rirDefault }
   const last = history[0]
   const flagged = session.flags?.[key]
+  const toggleWarm = useStore((s) => s.toggleWarm)
+  const ramp = logged.length === 0 ? rampSets(ex, defaults.load) : []
 
   const save = (vals) => {
     unlockAudio()
@@ -154,6 +156,21 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
           )}
           {ex.note && <div className="note">{ex.note}</div>}
           {flagged && <div className="flag-note">Elbow flagged. Next time consider the cable / machine version.</div>}
+          {ramp.length > 0 && (
+            <div className="ramp">
+              <div className="ramp-label">Ramp-up to {fmtLoad(ex, defaults.load)} kg · not counted</div>
+              <div className="ramp-chips">
+                {ramp.map((r, i) => {
+                  const id = `${key}:r${i}`
+                  return (
+                    <button key={id} className={'ramp-chip tnum' + (session.warm?.[id] ? ' on' : '')} onClick={() => toggleWarm(id)}>
+                      {ex.equip === 'plates' && r.load === 0 ? 'Empty' : ex.equip === 'barbell' && r.load === 20 ? 'Bar' : r.load} × {r.reps}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="sets">
             {logged.map((s) =>
@@ -276,6 +293,7 @@ export default function Workout({ session, onExit }) {
   const clearRest = useStore((s) => s.clearRest)
   const finishSession = useStore((s) => s.finishSession)
   const discardSession = useStore((s) => s.discardSession)
+  const toggleWarm = useStore((s) => s.toggleWarm)
   const [expandedId, setExpandedId] = useState(null)
   const [warmOpen, setWarmOpen] = useState(session.sets.length === 0)
   const [finishOpen, setFinishOpen] = useState(false)
@@ -355,15 +373,24 @@ export default function Workout({ session, onExit }) {
 
       <div className="card warm">
         <button className="warm-head" onClick={() => setWarmOpen((v) => !v)}>
-          <span>Warm-up</span>
+          <span>
+            Warm-up{' '}
+            <span className="muted tnum">
+              {day.warmup.filter((_, i) => session.warm?.['w' + i]).length}/{day.warmup.length}
+            </span>
+          </span>
           <span className="muted">{warmOpen ? 'Hide' : 'Show'}</span>
         </button>
         {warmOpen && (
-          <ul>
-            {day.warmup.map((w) => (
-              <li key={w}>{w}</li>
+          <div className="warm-list">
+            {day.warmup.map((w, i) => (
+              <button key={w} className={'warm-item' + (session.warm?.['w' + i] ? ' on' : '')} onClick={() => toggleWarm('w' + i)}>
+                <span className="tick">{session.warm?.['w' + i] && Icon.check}</span>
+                {w}
+              </button>
             ))}
-          </ul>
+            <div className="muted small">Ramp-up sets for the main lifts are inside each exercise.</div>
+          </div>
         )}
       </div>
 

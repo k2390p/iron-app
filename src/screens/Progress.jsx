@@ -47,6 +47,7 @@ export default function Progress() {
   const sessions = useStore((s) => s.sessions)
   const weights = useStore((s) => s.weights)
   const food = useStore((s) => s.food)
+  const activity = useStore((s) => s.activity)
   const exportData = useStore((s) => s.exportData)
   const importData = useStore((s) => s.importData)
   const deleteSession = useStore((s) => s.deleteSession)
@@ -82,6 +83,14 @@ export default function Progress() {
   const weekFood = Array.from({ length: 7 }, (_, i) => food[addDays(today, -i)] || []).filter((d) => d.length)
   const avgP = weekFood.length ? weekFood.reduce((a, d) => a + d.reduce((x, f) => x + f.protein, 0), 0) / weekFood.length : null
   const avgK = weekFood.length ? weekFood.reduce((a, d) => a + d.reduce((x, f) => x + f.kcal, 0), 0) / weekFood.length : null
+
+  const week = Array.from({ length: 7 }, (_, i) => activity[addDays(today, -i)]).filter(Boolean)
+  const avgOf = (k) => {
+    const v = week.map((a) => a[k]).filter((x) => x != null)
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
+  }
+  const avgSteps = avgOf('steps')
+  const avgMove = avgOf('kcal')
 
   const doExport = async () => {
     const json = JSON.stringify({ app: 'iron', version: 2, exportedAt: new Date().toISOString(), ...exportData() }, null, 1)
@@ -140,6 +149,22 @@ export default function Progress() {
             <span className="unit">g</span>
           </div>
           <div className="small muted tnum">{avgK ? `${Math.round(avgK).toLocaleString()} kcal` : 'no logs yet'}</div>
+        </div>
+      </div>
+
+      <div className="stat-row">
+        <div className="card stat">
+          <div className="label">Steps · 7-day avg</div>
+          <div className="big-num tnum">{avgSteps != null ? Math.round(avgSteps).toLocaleString() : '—'}</div>
+          <div className={'small tnum ' + (avgSteps >= 10000 ? 'green' : 'muted')}>goal 10,000</div>
+        </div>
+        <div className="card stat">
+          <div className="label">Move · 7-day avg</div>
+          <div className="big-num tnum">
+            {avgMove != null ? Math.round(avgMove) : '—'}
+            <span className="unit">kcal</span>
+          </div>
+          <div className="small muted">from Watch</div>
         </div>
       </div>
 

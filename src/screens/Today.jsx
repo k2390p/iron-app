@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore, useActiveSession } from '../store'
 import { dayById } from '../data/program'
 import { todayStr, fmtDate, suggestedDayId, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
@@ -19,6 +19,63 @@ export function DayPicker({ onPick, onClose }) {
       <button className="link center" onClick={onClose}>
         Cancel
       </button>
+    </div>
+  )
+}
+
+function ActivityCard({ today }) {
+  const yesterday = addDays(today, -1)
+  const [date, setDate] = useState(new Date().getHours() >= 18 ? today : yesterday)
+  const saved = useStore((s) => s.activity[date])
+  const logActivity = useStore((s) => s.logActivity)
+  const [steps, setSteps] = useState('')
+  const [kcal, setKcal] = useState('')
+  const [justSaved, setJustSaved] = useState(false)
+
+  useEffect(() => {
+    setSteps(saved?.steps != null ? String(saved.steps) : '')
+    setKcal(saved?.kcal != null ? String(saved.kcal) : '')
+  }, [date, saved?.steps, saved?.kcal])
+
+  useEffect(() => setJustSaved(false), [date, steps, kcal])
+
+  const save = () => {
+    const patch = {}
+    if (steps !== '') patch.steps = Math.round(+steps)
+    if (kcal !== '') patch.kcal = Math.round(+kcal)
+    logActivity(date, patch)
+    setJustSaved(true)
+  }
+
+  return (
+    <div className="card">
+      <div className="card-title-row">
+        <div className="label">Activity · from Watch</div>
+        <div className="seg">
+          <button className={date === yesterday ? 'on' : ''} onClick={() => setDate(yesterday)}>
+            Yesterday
+          </button>
+          <button className={date === today ? 'on' : ''} onClick={() => setDate(today)}>
+            Today
+          </button>
+        </div>
+      </div>
+      <div className="activity-row">
+        <label>
+          Steps
+          <input className="text-input" inputMode="numeric" placeholder="10000" value={steps} onChange={(e) => setSteps(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <label>
+          Move kcal
+          <input className="text-input" inputMode="numeric" placeholder="700" value={kcal} onChange={(e) => setKcal(e.target.value.replace(/\D/g, ''))} />
+        </label>
+        <button className={'btn-primary' + (justSaved ? ' saved' : '')} disabled={steps === '' && kcal === ''} onClick={save}>
+          {justSaved ? 'Saved' : 'Save'}
+        </button>
+      </div>
+      <div className="muted small mt8">
+        One entry a day from the Fitness app covers lifts and walks. Don't eat these back. 1,900 kcal already includes training + 10k steps.
+      </div>
     </div>
   )
 }
@@ -161,6 +218,8 @@ export default function Today({ onStart, go }) {
         </div>
         <div className="muted small">After the bathroom, before food. Trend matters, not one day.</div>
       </div>
+
+      <ActivityCard today={today} />
 
       <div className="card checkpoints">
         {CHECKPOINTS.map((c) => {

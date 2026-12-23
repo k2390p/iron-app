@@ -17,9 +17,18 @@ with sync_playwright() as p:
     page.wait_for_timeout(800)
     page.screenshot(path=OUT / "1-today.png")
 
+    page.fill("input[placeholder='10000']", "8450")
+    page.fill("input[placeholder='700']", "640")
+    page.locator(".activity-row button").click()
+    page.locator(".activity-row").scroll_into_view_if_needed()
+    page.screenshot(path=OUT / "1b-activity.png")
     page.get_by_role("button", name="Start workout").click()
     page.wait_for_timeout(300)
+    page.locator(".warm-item").first.click()
+    page.locator(".ramp-chip").first.click()
     page.screenshot(path=OUT / "2-workout.png")
+    page.locator(".ramp").scroll_into_view_if_needed()
+    page.screenshot(path=OUT / "2b-ramp.png")
 
     page.get_by_role("button", name="Log set").first.click()
     page.wait_for_timeout(1200)
