@@ -35,7 +35,7 @@ export const useStore = create(
       meals: [],
       checkins: [],
       rest: null,
-      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: true },
+      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: 'key', beeps: true },
       setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
 
       addWater: (date, ml) =>

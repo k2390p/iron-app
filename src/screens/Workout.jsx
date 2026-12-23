@@ -6,7 +6,7 @@ import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, f
 import { perSide } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
-import { say, spokenKg, voiceSupported } from '../logic/voice'
+import { say, spokenKg, voiceSupported, voiceMode } from '../logic/voice'
 import { Stepper, Sheet, Icon } from '../components/ui'
 import { RestPanel, useRestClock } from '../components/RestBar'
 import FormSheet from '../components/FormSheet'
@@ -24,11 +24,55 @@ function targetFor(item, prev, session) {
   return adj ? { load: adj.load, reps: adj.reps, rir, adj } : { load: plan.load, reps: plan.reps, rir, adj: null }
 }
 
+// `next`: full sentence for full mode. `short`: e.g. "50 kilos for 8." with the
+// exercise name only when it changes.
 function spokenTarget(item, setNo, t, withName) {
   const { ex, name } = item
   const perArm = ex.setup?.includes('per arm') ? ' per arm' : ''
-  const weight = ex.equip === 'bw' ? '' : `${spokenKg(t.load)} kilos${ex.equip === 'db' ? ' each' : ''}, `
-  return `${withName ? `${name}. ` : ''}Set ${setNo}: ${weight}${t.reps} reps${perArm}. Stop with ${t.rir === 4 ? '4 or more' : t.rir} left.`
+  const kg = ex.equip === 'bw' ? null : `${spokenKg(t.load)} kilos${ex.equip === 'db' ? ' each' : ''}`
+  const lead = withName ? `${name}. ` : ''
+  return {
+    next: `${lead}Set ${setNo}: ${kg ? `${kg}, ` : ''}${t.reps} reps${perArm}. Stop with ${t.rir === 4 ? '4 or more' : t.rir} left.`,
+    short: `${lead}${kg ? `${kg} for ${t.reps}` : `${t.reps} reps`}${perArm}.`,
+  }
+}
+
+const VOICE_MODES = [
+  ['off', 'Off', 'Silent. Beeps only, if on.'],
+  ['key', 'Key only', 'One short line 10 s before each set, e.g. "50 kilos for 8". About 2 seconds of speech per rest.'],
+  ['full', 'Full coach', 'Adds rest length, a form tip mid-rest, "Go", the workout intro and the summary.'],
+]
+
+function VoiceSheet({ onClose }) {
+  const mode = useStore((s) => voiceMode(s.settings.voice))
+  const beeps = useStore((s) => s.settings.beeps !== false)
+  const setSetting = useStore((s) => s.setSetting)
+  return (
+    <Sheet title="Voice coach" onClose={onClose}>
+      {VOICE_MODES.map(([id, label, desc]) => (
+        <button
+          key={id}
+          className={'list-btn voice-opt' + (mode === id ? ' on' : '')}
+          onClick={() => {
+            unlockAudio()
+            setSetting('voice', id)
+            if (id === 'key') say('50 kilos for 8.', { force: true })
+            if (id === 'full') say('Voice coach on, full.', { force: true })
+          }}
+        >
+          <b>{label}</b>
+          <span className="muted small">{desc}</span>
+        </button>
+      ))}
+      <label className="check-row">
+        <input type="checkbox" checked={beeps} onChange={(e) => setSetting('beeps', e.target.checked)} />
+        Countdown beeps (3, 2, 1, then two beeps)
+      </label>
+      <p className="muted small">
+        With music, iOS lowers it briefly while the coach speaks. Key only keeps that to one short moment per rest.
+      </p>
+    </Sheet>
+  )
 }
 const setText = (ex, s) => `${ex.equip === 'bw' ? 'BW' : `${fmtLoad(ex, s.load)} kg`} × ${s.reps} · ${rirText(s.rir)} left`
 
@@ -405,13 +449,13 @@ export default function Workout({ session, onExit }) {
   const [warmOpen, setWarmOpen] = useState(session.sets.length === 0)
   const [finishOpen, setFinishOpen] = useState(false)
   const day = dayById(session.dayId)
-  const voice = useStore((s) => s.settings.voice !== false)
-  const setSetting = useStore((s) => s.setSetting)
+  const mode = useStore((s) => voiceMode(s.settings.voice))
+  const [voiceOpen, setVoiceOpen] = useState(false)
   useWakeLock(true)
 
   useEffect(() => {
     if (session.sets.length === 0 && Date.now() - session.startedAt < 5000)
-      say(`Day ${day.num}, ${day.title}. Start with the warm-up: ${day.warmup[0]}.`)
+      say(`Day ${day.num}, ${day.title}. Start with the warm-up: ${day.warmup[0]}.`, { full: true })
   }, [])
 
   const items = useMemo(
@@ -457,7 +501,8 @@ export default function Workout({ session, onExit }) {
       clearRest()
       setExpandedId(partner.ex.id)
       const pNo = partner.logged.length + 1
-      say(`Now ${spokenTarget(partner, pNo, targetFor(partner, partner.logged[partner.logged.length - 1], session), true)}`)
+      const t = spokenTarget(partner, pNo, targetFor(partner, partner.logged[partner.logged.length - 1], session), true)
+      say(`Now ${voiceMode() === 'full' ? t.next : t.short}`)
       return
     }
     let next = null
@@ -477,12 +522,12 @@ export default function Workout({ session, onExit }) {
     }
     const bonus = vals?.rir === 0 && ex.rest > 0 ? ZERO_LEFT_BONUS : 0
     const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : 'Last set done. Finish when ready.'
-    let speech = { next: 'Last set done. Finish when ready.' }
+    let speech = { next: 'Last set done. Finish when ready.', short: 'Last set done.' }
     if (next) {
       const prev = next === item ? vals : next.logged[next.logged.length - 1]
       const guide = formFor(next.ex, swaps)
       speech = {
-        next: spokenTarget(next, nextNo, targetFor(next, prev, session), next !== item),
+        ...spokenTarget(next, nextNo, targetFor(next, prev, session), next !== item),
         cue: guide ? guide.cues[nextNo % guide.cues.length] : null,
       }
     }
@@ -505,17 +550,19 @@ export default function Workout({ session, onExit }) {
         <div className="wk-head-actions">
           {voiceSupported() && (
             <button
-              className={'voice-btn' + (voice ? ' on' : '')}
-              aria-label={voice ? 'Voice coach on' : 'Voice coach off'}
-              onClick={() => {
-                unlockAudio()
-                setSetting('voice', !voice)
-                if (!voice) say('Voice coach on.', { force: true })
-              }}
+              className={'voice-btn' + (mode !== 'off' ? ' on' : '')}
+              aria-label={`Voice coach: ${mode}`}
+              onClick={() => setVoiceOpen(true)}
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 9v6h4l5 4V5L8 9H4z" />
-                {voice ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+                {mode === 'off' ? (
+                  <path d="M17 9l5 6M22 9l-5 6" />
+                ) : mode === 'full' ? (
+                  <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+                ) : (
+                  <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+                )}
               </svg>
             </button>
           )}
@@ -570,6 +617,8 @@ export default function Workout({ session, onExit }) {
       <button className="btn-primary big finish-bottom" onClick={() => setFinishOpen(true)}>
         Finish workout
       </button>
+
+      {voiceOpen && <VoiceSheet onClose={() => setVoiceOpen(false)} />}
 
       {finishOpen && (
         <Sheet title="Finish workout?" onClose={() => setFinishOpen(false)}>

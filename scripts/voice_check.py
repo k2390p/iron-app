@@ -1,5 +1,4 @@
-"""Record what the voice coach says through a rest, a superset and the finish, using a fake clock."""
-import json
+"""Record what the voice coach says in each mode through a rest, a superset and the finish, using a fake clock."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -8,7 +7,7 @@ URL = "http://localhost:4173/iron-app/"
 STUB = """
 window.__said = [];
 const s = window.speechSynthesis;
-s.speak = (u) => { if (u.text.trim()) window.__said.push(Math.round(performance.now() / 1000) + 's ' + u.text + (u.volume === 0 ? ' [silent]' : '')) };
+s.speak = (u) => { if (u.text.trim()) window.__said.push(Math.round(performance.now() / 1000) + 's ' + u.text) };
 s.cancel = () => {};
 """
 errors = []
@@ -24,28 +23,38 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     said = lambda: page.evaluate("window.__said.splice(0)")
 
+    def rest_cycle():
+        page.get_by_role("button", name="Log set").first.click()
+        for sec in [2, 95, 75, 8, 4]:
+            page.clock.run_for(sec * 1000)
+            page.wait_for_timeout(30)
+        return said()
+
+    def set_mode(label):
+        page.locator(".voice-btn").click()
+        page.locator(".voice-opt", has_text=label).click()
+        page.locator(".sheet-head").get_by_role("button", name="Done").click()
+        said()
+
     page.get_by_role("button", name="Start workout").click()
     page.clock.run_for(1000)
-    page.screenshot(path=OUT / "v1-header.png", clip={"x": 0, "y": 0, "width": 393, "height": 140})
-    print("start:", said())
-    page.get_by_role("button", name="Log set").first.click()
-    for sec in [2, 95, 75, 8, 4]:
-        page.clock.run_for(sec * 1000)
-        page.wait_for_timeout(50)
-    print("rest 1:", said())
-
-    # mute, log another set: nothing should be said
+    print("KEY start:", said())
+    print("KEY rest:", rest_cycle())
     page.locator(".voice-btn").click()
-    page.get_by_role("button", name="Log set").first.click()
-    page.clock.run_for(200000)
-    print("muted:", said())
-    page.locator(".voice-btn").click()
+    page.wait_for_timeout(200)
+    page.screenshot(path=OUT / "v2-voice-sheet.png")
+    page.locator(".voice-opt", has_text="Full coach").click()
+    page.locator(".sheet-head").get_by_role("button", name="Done").click()
     said()
+    print("FULL rest:", rest_cycle())
+    set_mode("Off")
+    print("OFF rest:", rest_cycle())
+    set_mode("Key only")
 
     page.get_by_role("button", name="Finish", exact=True).click()
     page.get_by_role("button", name="Save workout").click()
     page.clock.run_for(1000)
-    print("finish:", said())
+    print("KEY finish:", said())
     page.locator(".summary-screen").get_by_role("button", name="Done").click()
 
     page.locator(".tabbar .tab", has_text="Train").click()
@@ -55,11 +64,11 @@ with sync_playwright() as p:
     said()
     page.get_by_role("button", name="Log set").first.click()
     page.clock.run_for(500)
-    print("superset A1 → A2:", said())
+    print("KEY superset A1 → A2:", said())
     page.get_by_role("button", name="Log set").first.click()
     for sec in [2, 30, 20, 6]:
         page.clock.run_for(sec * 1000)
-    print("after A2 (60 s rest):", said())
+    print("KEY after A2:", said())
     b.close()
 
 print("errors:", errors or "none")

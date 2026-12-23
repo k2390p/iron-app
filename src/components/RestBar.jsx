@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { beep, tick } from '../logic/device'
 import { fmtClock } from '../logic/dates'
-import { say, voiceOn } from '../logic/voice'
+import { say, voiceOn, voiceMode } from '../logic/voice'
 
 const restWords = (sec) => {
   const m = Math.floor(sec / 60)
@@ -13,18 +13,19 @@ const restWords = (sec) => {
   return `${Math.round(sec / 60)} minutes`
 }
 
-// Spoken during a rest: length at the start, a form tip mid-rest, the next
-// set at 10 s, then "Go".
+// Key mode: one short line at 10 s. Full mode adds the rest length, a
+// mid-rest form tip and "Go".
 function useRestSpeech(rest, remaining) {
   const said = useRef(new Set())
   useEffect(() => {
     if (!rest?.speech || !voiceOn()) return
+    const full = voiceMode() === 'full'
     const once = (k) => !said.current.has(rest.id + k) && said.current.add(rest.id + k)
     const cueAt = Math.min(45, Math.round(rest.total / 2))
-    if (rest.total >= 30 && remaining > cueAt && once(':start')) say(`Rest ${restWords(rest.total)}.`)
-    else if (rest.speech.cue && remaining <= cueAt && remaining > 14 && once(':cue')) say(`Form tip. ${rest.speech.cue}.`)
-    else if (remaining <= 10 && remaining > 4 && once(':next')) say(`10 seconds. ${rest.speech.next}`)
-    else if (remaining <= 0 && remaining > -3 && once(':go')) say('Go.')
+    if (full && rest.total >= 30 && remaining > cueAt && once(':start')) say(`Rest ${restWords(rest.total)}.`)
+    else if (full && rest.speech.cue && remaining <= cueAt && remaining > 14 && once(':cue')) say(`Form tip. ${rest.speech.cue}.`)
+    else if (remaining <= 10 && remaining > 4 && once(':next')) say(full ? `10 seconds. ${rest.speech.next}` : rest.speech.short)
+    else if (full && remaining <= 0 && remaining > -3 && once(':go')) say('Go.')
   }, [rest, remaining])
 }
 
@@ -122,6 +123,7 @@ const targetVisible = () => {
 export default function RestBar({ onOpen, onTrain }) {
   const { rest, remaining, done } = useRestClock()
   const clearRest = useStore((s) => s.clearRest)
+  const beeps = useStore((s) => s.settings.beeps !== false)
   const fired = useRef(null)
   useRestSpeech(rest, remaining)
 
@@ -130,14 +132,14 @@ export default function RestBar({ onOpen, onTrain }) {
     const sec = Math.ceil(remaining)
     if (sec >= 1 && sec <= 3 && fired.current !== `${rest.endsAt}:${sec}`) {
       fired.current = `${rest.endsAt}:${sec}`
-      tick()
+      if (beeps) tick()
     }
     if (remaining <= 0 && fired.current !== `${rest.endsAt}:go`) {
       fired.current = `${rest.endsAt}:go`
-      if (remaining > -3) beep(2, 880)
+      if (beeps && remaining > -3) beep(2, 880)
     }
     if (remaining < -20) clearRest()
-  }, [rest, remaining, clearRest])
+  }, [rest, remaining, clearRest, beeps])
 
   if (!rest || (onTrain && targetVisible())) return null
   const left = Math.max(0, Math.min(1, remaining / rest.total))

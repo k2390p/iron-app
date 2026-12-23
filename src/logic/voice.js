@@ -18,7 +18,11 @@ if (synth) {
   synth.addEventListener?.('voiceschanged', pickVoice)
 }
 
-export const voiceOn = () => !!synth && useStore.getState().settings.voice !== false
+// 'off' · 'key' (one short callout per rest) · 'full' (adds rest length,
+// form tips, "go", workout intro and summary). Older saves stored a boolean.
+export const voiceMode = (v = useStore.getState().settings.voice) =>
+  v === false || v === 'off' ? 'off' : v === 'full' ? 'full' : 'key'
+export const voiceOn = () => !!synth && voiceMode() !== 'off'
 
 // iOS only lets speech start from a tap; one silent utterance unlocks it.
 export function unlockVoice() {
@@ -39,8 +43,10 @@ const forSpeech = (text) =>
     .replace(/\s*[—·]\s*/g, ', ')
     .replace(/\s{2,}/g, ' ')
 
-export function say(text, { force = false } = {}) {
-  if (!synth || !text || (!force && !voiceOn())) return
+export function say(text, { force = false, full = false } = {}) {
+  if (!synth || !text) return
+  const mode = voiceMode()
+  if (!force && (mode === 'off' || (full && mode !== 'full'))) return
   synth.cancel()
   const u = new SpeechSynthesisUtterance(forSpeech(text))
   if (voice) u.voice = voice

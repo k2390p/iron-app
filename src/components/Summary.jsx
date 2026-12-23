@@ -52,7 +52,8 @@ export default function Summary({ sessionId, onClose }) {
       prs.length
         ? `Workout saved. ${prs.length} personal record${prs.length > 1 ? 's' : ''}. ` +
             prs.map((e) => `${e.name}, ${e.top.load ? `${spokenKg(e.top.load)} kilos for ` : ''}${e.top.reps}`).join('. ')
-        : 'Workout saved. Nice work.'
+        : 'Workout saved. Nice work.',
+      { full: true }
     )
   }, [sessionId])
 
