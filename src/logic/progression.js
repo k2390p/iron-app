@@ -71,7 +71,10 @@ export function planFor(ex, history, swapped) {
   const top = Math.max(...last.sets.map((s) => s.load))
   const working = last.sets.filter((s) => s.load === top)
   const minReps = Math.min(...working.map((s) => s.reps))
-  const enoughSets = working.length >= Math.min(ex.sets, last.sets.length)
+  // Sets before a mid-session bump were lighter calibration sets, so they
+  // shouldn't block a load increase.
+  const bumpedUp = working.length >= 2 && last.sets.every((s) => s.load === top || s.setNo < working[0].setNo)
+  const enoughSets = bumpedUp || working.length >= Math.min(ex.sets, last.sets.length)
 
   // Effort far off target → re-map the load to measured strength instead of
   // creeping one plate at a time. "4+" counts as 4, so jumps stay conservative.
