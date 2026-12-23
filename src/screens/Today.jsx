@@ -3,6 +3,7 @@ import { useStore, useActiveSession } from '../store'
 import { dayById } from '../data/program'
 import { todayStr, fmtDate, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
 import { todayPlan, returnFactor } from '../logic/schedule'
+import { streaks } from '../logic/stats'
 import { Ring, Stepper } from '../components/ui'
 import { SyncPill } from '../components/Sync'
 
@@ -20,6 +21,103 @@ export function DayPicker({ onPick, onClose }) {
       <button className="link center" onClick={onClose}>
         Cancel
       </button>
+    </div>
+  )
+}
+
+function StreakStrip({ today, go }) {
+  const state = useStore()
+  const st = streaks(state, today)
+  return (
+    <button className="streak-strip" onClick={() => go('progress')}>
+      <div>
+        <div className="streak-num tnum">{st.weeks}</div>
+        <div className="streak-label">week streak</div>
+      </div>
+      <div>
+        <div className="streak-num tnum">
+          {st.current.workouts}
+          <span className="unit">/{st.current.need}</span>
+        </div>
+        <div className="streak-label">workouts this week</div>
+      </div>
+      <div>
+        <div className="streak-num tnum cyan">{st.protein}</div>
+        <div className="streak-label">protein days</div>
+      </div>
+    </button>
+  )
+}
+
+function SleepCard({ today }) {
+  const saved = useStore((s) => s.sleep[today])
+  const logSleep = useStore((s) => s.logSleep)
+  const [hours, setHours] = useState(saved?.hours ?? 7.5)
+  const [quality, setQuality] = useState(saved?.quality ?? null)
+  const isSaved = saved?.hours === hours && (saved?.quality ?? null) === quality
+  return (
+    <div className="card">
+      <div className="card-title-row">
+        <div className="label">Last night's sleep</div>
+        <div className="muted small">goal 7.5 h+</div>
+      </div>
+      <div className="weight-row">
+        <Stepper
+          value={hours}
+          unit="h"
+          decimals
+          onDec={() => setHours((v) => Math.max(0, +(v - 0.25).toFixed(2)))}
+          onInc={() => setHours((v) => Math.min(14, +(v + 0.25).toFixed(2)))}
+          onSet={(n) => setHours(Math.round(n * 4) / 4)}
+        />
+        <button className={'btn-primary' + (isSaved ? ' saved' : '')} onClick={() => logSleep(today, { hours, quality })}>
+          {isSaved ? 'Saved' : 'Save'}
+        </button>
+      </div>
+      <div className="seg wide">
+        {['Poor', 'OK', 'Good'].map((q) => (
+          <button key={q} className={quality === q ? 'on' : ''} onClick={() => setQuality(quality === q ? null : q)}>
+            {q}
+          </button>
+        ))}
+      </div>
+      <div className="muted small mt8">From the Watch: Health → Sleep. Under 6 h = train lighter today.</div>
+    </div>
+  )
+}
+
+function WaterCard({ today }) {
+  const ml = useStore((s) => s.water[today] || 0)
+  const target = useStore((s) => s.settings.waterTarget ?? 3500)
+  const addWater = useStore((s) => s.addWater)
+  const pct = Math.min(1, ml / target)
+  return (
+    <div className="card">
+      <div className="card-title-row">
+        <div className="label teal">Water</div>
+        <div className="tnum">
+          <b>{(ml / 1000).toFixed(2).replace(/0$/, '')}</b>
+          <span className="muted"> / {(target / 1000).toFixed(1)} L</span>
+        </div>
+      </div>
+      <div className="water-bar">
+        <div className="water-fill" style={{ width: `${pct * 100}%` }} />
+      </div>
+      <div className="water-btns">
+        <button className="pill" onClick={() => addWater(today, -250)} disabled={ml === 0}>
+          −250
+        </button>
+        <button className="pill" onClick={() => addWater(today, 250)}>
+          + Glass 250
+        </button>
+        <button className="pill" onClick={() => addWater(today, 500)}>
+          + 500
+        </button>
+        <button className="pill" onClick={() => addWater(today, 1000)}>
+          + 1 L
+        </button>
+      </div>
+      <div className="muted small mt8">All fluids count (whey, shakes, tea). Pale-yellow urine by afternoon = on track.</div>
     </div>
   )
 }
@@ -103,6 +201,8 @@ export default function Today({ onStart, go }) {
   const doneSuggested = plan.doneToday
   const catchUp = plan.catchUp && dayById(plan.catchUp)
   const back = returnFactor(today, sessions)
+  const lastNight = useStore((s) => s.sleep[today])
+  const shortSleep = lastNight?.hours != null && lastNight.hours < 6
 
   const protein = food.reduce((a, f) => a + f.protein, 0)
   const kcal = food.reduce((a, f) => a + f.kcal, 0)
@@ -124,6 +224,8 @@ export default function Today({ onStart, go }) {
         </div>
       </header>
 
+      <StreakStrip today={today} go={go} />
+
       {active ? (
         <div className="card hero train-hero">
           <div className="eyebrow green">Workout in progress</div>
@@ -139,6 +241,11 @@ export default function Today({ onStart, go }) {
             Day {day.num} · {day.minutes} min · 4 pm
           </div>
           <div className="hero-title">{day.title}</div>
+          {shortSleep && (
+            <div className="banner">
+              Short sleep ({lastNight.hours} h): train, but stop every set at 2–3 reps left, no extra sets, don't chase PRs.
+            </div>
+          )}
           {back && (
             <div className="banner">
               Back after {back.gap} days: {Math.round(back.factor * 100)}% weights and one set fewer today. The app ramps you
@@ -237,6 +344,8 @@ export default function Today({ onStart, go }) {
         <div className="muted small">After the bathroom, before food. Trend matters, not one day.</div>
       </div>
 
+      <SleepCard today={today} />
+      <WaterCard today={today} />
       <ActivityCard today={today} />
 
       <div className="card checkpoints">

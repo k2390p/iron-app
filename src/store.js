@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { todayStr, uid } from './logic/dates'
 
-const DATA_KEYS = ['sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings', 'activity']
+const DATA_KEYS = [
+  'sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings', 'activity', 'water', 'sleep', 'waist',
+]
 
 const mapActive = (s, fn) => s.sessions.map((x) => (x.id === s.activeId ? fn(x) : x))
 
@@ -16,8 +18,19 @@ export const useStore = create(
       swaps: {},
       customFoods: [],
       activity: {},
+      water: {},
+      sleep: {},
+      waist: [],
       rest: null,
-      settings: { proteinTarget: 160, kcalTarget: 1900 },
+      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 },
+
+      addWater: (date, ml) =>
+        set((s) => ({ water: { ...s.water, [date]: Math.max(0, (s.water[date] || 0) + ml) } })),
+      logSleep: (date, patch) => set((s) => ({ sleep: { ...s.sleep, [date]: { ...(s.sleep[date] || {}), ...patch } } })),
+      logWaist: (cm, date = todayStr()) =>
+        set((s) => ({
+          waist: [...s.waist.filter((w) => w.date !== date), { date, cm }].sort((a, b) => a.date.localeCompare(b.date)),
+        })),
 
       startSession: (dayId, deload, returning) => {
         const id = uid()
@@ -110,7 +123,15 @@ export const useStore = create(
       },
       importData: (data) => set(Object.fromEntries(DATA_KEYS.filter((k) => k in data).map((k) => [k, data[k]]))),
     }),
-    { name: 'iron-v2', version: 1 }
+    {
+      name: 'iron-v2',
+      version: 1,
+      merge: (persisted, current) => ({
+        ...current,
+        ...persisted,
+        settings: { ...current.settings, ...(persisted?.settings || {}) },
+      }),
+    }
   )
 )
 

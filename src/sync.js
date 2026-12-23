@@ -54,8 +54,8 @@ if (import.meta.env.VITE_USE_EMULATOR) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
 }
 
-const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'activeId']
-const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900 }
+const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'water', 'sleep', 'waist', 'activeId']
+const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 }
 
 const stable = (v) => {
   if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']'
@@ -95,6 +95,9 @@ function buildChunks(s) {
       customFoods: s.customFoods,
       weights: s.weights,
       activity: s.activity,
+      water: s.water,
+      sleep: s.sleep,
+      waist: s.waist,
       activeId: s.activeId ?? null,
     },
   }
@@ -121,6 +124,9 @@ function assemble(chunks) {
     customFoods: meta.customFoods || [],
     weights: meta.weights || [],
     activity: meta.activity || {},
+    water: meta.water || {},
+    sleep: meta.sleep || {},
+    waist: meta.waist || [],
     activeId,
   }
 }
@@ -135,6 +141,9 @@ function mergeChunk(id, local, remote) {
       customFoods: unionBy(remote.customFoods, local.customFoods, 'id'),
       weights: unionBy(remote.weights, local.weights, 'date').sort((a, b) => a.date.localeCompare(b.date)),
       activity: { ...(remote.activity || {}), ...(local.activity || {}) },
+      water: { ...(remote.water || {}), ...(local.water || {}) },
+      sleep: { ...(remote.sleep || {}), ...(local.sleep || {}) },
+      waist: unionBy(remote.waist, local.waist, 'date').sort((a, b) => a.date.localeCompare(b.date)),
       activeId: local.activeId ?? remote.activeId ?? null,
     }
   }

@@ -5,7 +5,7 @@ const CATCH_UP_OK = ['d2', 'd5']
 const KICKOFF_START = '2026-12-23'
 const KICKOFF_END = '2026-12-27'
 
-const weekStart = (date) => {
+export const weekStart = (date) => {
   if (date >= KICKOFF_START && date <= KICKOFF_END) return KICKOFF_START
   const dow = parseDate(date).getDay()
   return addDays(date, -((dow + 6) % 7))

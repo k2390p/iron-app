@@ -3,43 +3,97 @@ import { useStore } from '../store'
 import { dayById, DAYS } from '../data/program'
 import { e1rm } from '../logic/progression'
 import { fmtDate, fmtDuration, todayStr, addDays } from '../logic/dates'
+import { weekStart } from '../logic/schedule'
+import { streaks, setsByMuscle, PLANNED_SETS } from '../logic/stats'
 import { Sparkline } from '../components/ui'
 import { SyncCard } from '../components/Sync'
+import { Calendar, DaySheet, WeightTargetChart, DailyBars, MuscleBars, LineChart, LiftSheet } from '../components/charts'
 import { avgWeight } from './Today'
 
-function WeightChart({ weights }) {
-  const W = 340
-  const H = 150
-  const pts = weights.slice(-45)
-  if (pts.length < 2) return <div className="muted small pad">Log your weight each morning to see the trend.</div>
-  const avgs = pts.map((p) => avgWeight(weights, p.date))
-  const all = [...pts.map((p) => p.kg), ...avgs]
-  const min = Math.floor(Math.min(...all) - 0.5)
-  const max = Math.ceil(Math.max(...all) + 0.5)
-  const x = (i) => 8 + (i / (pts.length - 1)) * (W - 16)
-  const y = (v) => 10 + (1 - (v - min) / (max - min)) * (H - 30)
-  const avgPath = avgs.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
+function StreakCard({ today }) {
+  const state = useStore()
+  const st = streaks(state, today)
+  const c = st.current
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart">
-      {[min, (min + max) / 2, max].map((v) => (
-        <g key={v}>
-          <line x1="0" x2={W} y1={y(v)} y2={y(v)} stroke="#2c2c2e" />
-          <text x={W - 2} y={y(v) - 3} fill="#8e8e93" fontSize="10" textAnchor="end">
-            {v.toFixed(1)}
-          </text>
-        </g>
-      ))}
-      {pts.map((p, i) => (
-        <circle key={p.date} cx={x(i)} cy={y(p.kg)} r="2.5" fill="#8e8e93" />
-      ))}
-      <path d={avgPath} stroke="#a6ff00" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="4" y={H - 4} fill="#8e8e93" fontSize="10">
-        {fmtDate(pts[0].date, { day: 'numeric', month: 'short' })}
-      </text>
-      <text x={W - 4} y={H - 4} fill="#8e8e93" fontSize="10" textAnchor="end">
-        {fmtDate(pts[pts.length - 1].date, { day: 'numeric', month: 'short' })}
-      </text>
-    </svg>
+    <div className="card streak-card">
+      <div className="streak-big">
+        <div className="streak-hero tnum">{st.weeks}</div>
+        <div>
+          <div className="label green">Week streak</div>
+          <div className="muted small">Weeks with {c.need}+ workouts and {c.need}+ protein days</div>
+        </div>
+      </div>
+      <div className="week-progress">
+        <div>
+          <div className="small muted">Workouts this week</div>
+          <div className="dots">
+            {Array.from({ length: Math.max(c.need, c.workouts) }).map((_, i) => (
+              <i key={i} className={i < c.workouts ? 'on' : ''} />
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="small muted">Protein days</div>
+          <div className="dots cyan">
+            {Array.from({ length: Math.max(c.need, c.proteinDays) }).map((_, i) => (
+              <i key={i} className={i < c.proteinDays ? 'on' : ''} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="streak-mini">
+        <span>
+          <b className="cyan tnum">{st.protein}</b> day protein streak
+        </span>
+        <span>
+          <b className="tnum">{st.weighIns}</b> day weigh-in streak
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function WaistCard() {
+  const waist = useStore((s) => s.waist)
+  const logWaist = useStore((s) => s.logWaist)
+  const [cm, setCm] = useState('')
+  const first = waist[0]
+  const last = waist[waist.length - 1]
+  return (
+    <div className="card">
+      <div className="card-title-row">
+        <div className="label">Waist</div>
+        {last && (
+          <div className="small tnum">
+            {last.cm} cm
+            {first && first !== last && (
+              <span className={last.cm <= first.cm ? 'green' : 'pink'}>
+                {' '}
+                ({last.cm - first.cm > 0 ? '+' : ''}
+                {(last.cm - first.cm).toFixed(1)})
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+      {waist.length > 1 && (
+        <LineChart unit="cm" color="#ff9f0a" points={waist.map((w) => ({ label: fmtDate(w.date, { day: 'numeric', month: 'short' }), y: w.cm }))} />
+      )}
+      <div className="custom-swap">
+        <input inputMode="decimal" placeholder="cm at the navel" value={cm} onChange={(e) => setCm(e.target.value)} />
+        <button
+          className="btn-primary"
+          disabled={!(+cm > 40)}
+          onClick={() => {
+            logWaist(+(+cm).toFixed(1))
+            setCm('')
+          }}
+        >
+          Save
+        </button>
+      </div>
+      <div className="muted small mt8">Sunday mornings, relaxed, tape at the navel. Best fat-loss signal next to the scale.</div>
+    </div>
   )
 }
 
@@ -47,13 +101,15 @@ export default function Progress() {
   const sessions = useStore((s) => s.sessions)
   const weights = useStore((s) => s.weights)
   const food = useStore((s) => s.food)
-  const activity = useStore((s) => s.activity)
   const exportData = useStore((s) => s.exportData)
   const importData = useStore((s) => s.importData)
   const deleteSession = useStore((s) => s.deleteSession)
   const deleteWeight = useStore((s) => s.deleteWeight)
   const fileRef = useRef(null)
   const [showAllW, setShowAllW] = useState(false)
+  const [dayOpen, setDayOpen] = useState(null)
+  const [liftOpen, setLiftOpen] = useState(null)
+  const today = todayStr()
 
   const done = useMemo(() => sessions.filter((s) => s.endedAt).sort((a, b) => b.startedAt - a.startedAt), [sessions])
 
@@ -63,9 +119,8 @@ export default function Progress() {
     for (const s of [...done].reverse()) {
       const perKey = {}
       for (const set of s.sets) {
-        const v = e1rm(set.load, set.reps, set.rir)
-        const k = set.key
-        if (!perKey[k] || v > perKey[k].v) perKey[k] = { v, set }
+        const v = e1rm(set.load, set.reps, Math.min(set.rir ?? 0, 4))
+        if (!perKey[set.key] || v > perKey[set.key].v) perKey[set.key] = { v, set }
       }
       for (const [k, { v, set }] of Object.entries(perKey)) {
         byKey[k] ||= { key: k, exId: set.exId, name: set.name, points: [], best: null }
@@ -77,20 +132,13 @@ export default function Progress() {
     return Object.values(byKey).sort((a, b) => order.indexOf(a.exId) - order.indexOf(b.exId))
   }, [done])
 
-  const today = todayStr()
+  const muscleDone = useMemo(() => setsByMuscle(sessions, weekStart(today), today), [sessions, today])
+
   const avg7 = avgWeight(weights, today)
   const avgPrev = avgWeight(weights, addDays(today, -7))
   const weekFood = Array.from({ length: 7 }, (_, i) => food[addDays(today, -i)] || []).filter((d) => d.length)
   const avgP = weekFood.length ? weekFood.reduce((a, d) => a + d.reduce((x, f) => x + f.protein, 0), 0) / weekFood.length : null
   const avgK = weekFood.length ? weekFood.reduce((a, d) => a + d.reduce((x, f) => x + f.kcal, 0), 0) / weekFood.length : null
-
-  const week = Array.from({ length: 7 }, (_, i) => activity[addDays(today, -i)]).filter(Boolean)
-  const avgOf = (k) => {
-    const v = week.map((a) => a[k]).filter((x) => x != null)
-    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null
-  }
-  const avgSteps = avgOf('steps')
-  const avgMove = avgOf('kcal')
 
   const doExport = async () => {
     const json = JSON.stringify({ app: 'iron', version: 2, exportedAt: new Date().toISOString(), ...exportData() }, null, 1)
@@ -129,9 +177,12 @@ export default function Progress() {
         <h1>Progress</h1>
       </header>
 
+      <StreakCard today={today} />
+      <Calendar today={today} onPick={setDayOpen} />
+
       <div className="stat-row">
         <div className="card stat">
-          <div className="label">7-day avg</div>
+          <div className="label">Weight · 7-day avg</div>
           <div className="big-num tnum">
             {avg7 ? avg7.toFixed(1) : '—'}
             <span className="unit">kg</span>
@@ -152,28 +203,9 @@ export default function Progress() {
         </div>
       </div>
 
-      <div className="stat-row">
-        <div className="card stat">
-          <div className="label">Steps · 7-day avg</div>
-          <div className="big-num tnum">{avgSteps != null ? Math.round(avgSteps).toLocaleString() : '—'}</div>
-          <div className={'small tnum ' + (avgSteps >= 10000 ? 'green' : 'muted')}>goal 10,000</div>
-        </div>
-        <div className="card stat">
-          <div className="label">Move · 7-day avg</div>
-          <div className="big-num tnum">
-            {avgMove != null ? Math.round(avgMove) : '—'}
-            <span className="unit">kcal</span>
-          </div>
-          <div className="small muted">from Watch</div>
-        </div>
-      </div>
-
+      <div className="section-title">Weight vs target</div>
       <div className="card">
-        <div className="card-title-row">
-          <div className="label">Weight trend</div>
-          <div className="muted small">green = 7-day average</div>
-        </div>
-        <WeightChart weights={weights} />
+        <WeightTargetChart weights={weights} today={today} />
         {weights.length > 0 && (
           <button className="link small" onClick={() => setShowAllW((v) => !v)}>
             {showAllW ? 'Hide entries' : `Edit entries (${weights.length})`}
@@ -190,10 +222,19 @@ export default function Progress() {
             </div>
           ))}
       </div>
+      <WaistCard />
+
+      <div className="section-title">Daily habits</div>
+      <DailyBars today={today} />
+
+      <div className="section-title">Sets per muscle · this week</div>
+      <MuscleBars done={muscleDone} planned={PLANNED_SETS} />
 
       <div className="section-title">Strength (estimated 1-rep max)</div>
       <div className="card list">
-        {lifts.length === 0 && <div className="muted small pad">Finish a workout to see lift trends. Keeping these flat or rising while you cut = muscle kept.</div>}
+        {lifts.length === 0 && (
+          <div className="muted small pad">Finish a workout to see lift trends. Flat or rising while you cut = muscle kept.</div>
+        )}
         {lifts
           .filter((l) => l.best.load > 0)
           .map((l) => {
@@ -201,7 +242,7 @@ export default function Progress() {
             const lastV = l.points[l.points.length - 1]
             const pct = first ? ((lastV - first) / first) * 100 : 0
             return (
-              <div key={l.key} className="lift-row">
+              <button key={l.key} className="lift-row" onClick={() => setLiftOpen(l)}>
                 <div className="lift-text">
                   <div className="lift-name">{l.name}</div>
                   <div className="muted small tnum">
@@ -218,7 +259,7 @@ export default function Progress() {
                     </div>
                   )}
                 </div>
-              </div>
+              </button>
             )
           })}
       </div>
@@ -231,14 +272,14 @@ export default function Progress() {
           const vol = s.sets.reduce((a, x) => a + x.load * x.reps, 0)
           return (
             <div key={s.id} className="food-row">
-              <div>
+              <button className="row-main" onClick={() => setDayOpen(s.date)}>
                 <div>
                   Day {d?.num} · {d?.title}
                 </div>
                 <div className="muted small tnum">
                   {fmtDate(s.date)} · {s.sets.length} sets · {fmtDuration(s.endedAt - s.startedAt)} · {Math.round(vol).toLocaleString()} kg
                 </div>
-              </div>
+              </button>
               <button
                 className="x-btn"
                 onClick={() => confirm('Delete this workout from history?') && deleteSession(s.id)}
@@ -266,6 +307,9 @@ export default function Progress() {
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
       </div>
       <div className="muted small center pad">IRON 2.0 · Dec 2026</div>
+
+      {dayOpen && <DaySheet date={dayOpen} onClose={() => setDayOpen(null)} />}
+      {liftOpen && <LiftSheet lift={liftOpen} sessions={sessions} onClose={() => setLiftOpen(null)} />}
     </div>
   )
 }

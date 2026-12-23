@@ -158,6 +158,58 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 .ramp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ramp-chip { padding: 8px 12px; border-radius: 10px; border: 1px dashed #5a5a5e; font-weight: 700; font-size: 15px; }
 .ramp-chip.on { background: rgba(166, 255, 0, 0.15); border: 1px solid var(--green); color: var(--green); }
+.label.teal { color: #64d2ff; }
+.label.green { color: var(--green); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-dow { font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 4px; }
+.cal-day { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+.cal-num { width: 34px; height: 34px; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+.cal-day.done .cal-num { background: var(--green); color: #000; font-weight: 800; }
+.cal-day.missed .cal-num { border: 1.5px dashed #5a5a5e; color: var(--muted); }
+.cal-day.today:not(.done) .cal-num { border: 2px solid var(--text); }
+.cal-day.future { opacity: 0.35; }
+.cal-dot { position: absolute; bottom: 1px; width: 5px; height: 5px; border-radius: 3px; background: var(--cyan); }
+.cal-legend { display: flex; gap: 14px; justify-content: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lg { width: 10px; height: 10px; border-radius: 5px; display: inline-block; }
+.lg.done { background: var(--green); }
+.lg.missed { border: 1.5px dashed #5a5a5e; }
+.lg.dot { width: 6px; height: 6px; background: var(--cyan); }
+.day-sheet-workout { margin-bottom: 12px; }
+.ds-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ds-row span:last-child { text-align: right; }
+.ds-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.ds-grid .tnum { font-size: 17px; font-weight: 700; margin-top: 2px; }
+.chart-foot { margin-top: 6px; }
+.metric-seg button { font-size: 12px; padding: 6px 2px; }
+.muscle-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.muscle-name { width: 92px; font-size: 13px; font-weight: 600; text-transform: capitalize; flex: none; }
+.muscle-track { position: relative; flex: 1; height: 10px; }
+.muscle-plan { position: absolute; inset: 0 auto 0 0; background: var(--card2); border-radius: 5px; }
+.muscle-fill { position: absolute; inset: 0 auto 0 0; background: var(--green); border-radius: 5px; transition: width 0.4s; }
+.muscle-num { width: 44px; text-align: right; font-size: 13px; font-weight: 700; }
+.streak-card .streak-big { display: flex; align-items: center; gap: 14px; }
+.streak-hero { font-size: 52px; font-weight: 900; color: var(--green); line-height: 1; min-width: 44px; text-align: center; }
+.week-progress { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.dots { display: flex; gap: 5px; margin-top: 6px; }
+.dots i { width: 16px; height: 16px; border-radius: 8px; background: var(--card2); }
+.dots i.on { background: var(--green); }
+.dots.cyan i.on { background: var(--cyan); }
+.streak-mini { display: flex; justify-content: space-between; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.streak-mini b { font-size: 16px; color: var(--text); }
+.streak-mini b.cyan { color: var(--cyan); }
+.lift-row { width: 100%; text-align: left; }
+.row-main { flex: 1; min-width: 0; text-align: left; }
+.streak-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin-bottom: 12px; }
+.streak-strip > div { background: var(--card); border-radius: 14px; padding: 10px 12px; }
+.streak-num { font-size: 24px; font-weight: 800; color: var(--green); }
+.streak-num.cyan { color: var(--cyan); }
+.streak-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.water-bar { height: 14px; border-radius: 7px; background: rgba(100, 210, 255, 0.18); overflow: hidden; margin: 4px 0 12px; }
+.water-fill { height: 100%; background: #64d2ff; border-radius: 7px; transition: width 0.4s ease; }
+.water-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg.wide { display: flex; margin-top: 10px; }
+.seg.wide button { flex: 1; padding: 8px; }
 .seg { display: inline-flex; background: var(--card2); border-radius: 9px; padding: 2px; }
 .seg button { padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .seg button.on { background: #48484a; color: var(--text); }

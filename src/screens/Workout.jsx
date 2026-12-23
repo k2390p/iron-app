@@ -294,6 +294,7 @@ export default function Workout({ session, onExit }) {
   const finishSession = useStore((s) => s.finishSession)
   const discardSession = useStore((s) => s.discardSession)
   const toggleWarm = useStore((s) => s.toggleWarm)
+  const sleep = useStore((s) => s.sleep[session.date])
   const [expandedId, setExpandedId] = useState(null)
   const [warmOpen, setWarmOpen] = useState(session.sets.length === 0)
   const [finishOpen, setFinishOpen] = useState(false)
@@ -381,6 +382,9 @@ export default function Workout({ session, onExit }) {
       </div>
 
       {session.deload && <div className="banner">Deload week: same weights, half the sets, stop at 3 reps left.</div>}
+      {sleep?.hours != null && sleep.hours < 6 && (
+        <div className="banner">Short sleep ({sleep.hours} h): stop every set at 2–3 reps left, no extra sets today.</div>
+      )}
 
       <div className="card warm">
         <button className="warm-head" onClick={() => setWarmOpen((v) => !v)}>
