@@ -1,0 +1,107 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { todayStr, uid } from './logic/dates'
+
+const DATA_KEYS = ['sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings']
+
+const mapActive = (s, fn) => s.sessions.map((x) => (x.id === s.activeId ? fn(x) : x))
+
+export const useStore = create(
+  persist(
+    (set, get) => ({
+      sessions: [],
+      activeId: null,
+      weights: [],
+      food: {},
+      swaps: {},
+      customFoods: [],
+      rest: null,
+      settings: { proteinTarget: 160, kcalTarget: 1900 },
+
+      startSession: (dayId, deload) => {
+        const id = uid()
+        set((s) => ({
+          sessions: [
+            ...s.sessions,
+            { id, dayId, date: todayStr(), startedAt: Date.now(), endedAt: null, sets: [], flags: {}, deload: !!deload },
+          ],
+          activeId: id,
+        }))
+        return id
+      },
+      logSet: (entry) =>
+        set((s) => ({ sessions: mapActive(s, (x) => ({ ...x, sets: [...x.sets, { id: uid(), ts: Date.now(), ...entry }] })) })),
+      updateSet: (setId, patch) =>
+        set((s) => ({
+          sessions: mapActive(s, (x) => ({ ...x, sets: x.sets.map((y) => (y.id === setId ? { ...y, ...patch } : y)) })),
+        })),
+      deleteSet: (setId) =>
+        set((s) => ({ sessions: mapActive(s, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== setId) })) })),
+      toggleFlag: (key) =>
+        set((s) => ({
+          sessions: mapActive(s, (x) => ({ ...x, flags: { ...x.flags, [key]: !x.flags?.[key] } })),
+        })),
+      finishSession: () =>
+        set((s) => ({
+          sessions: s.sessions
+            .map((x) => (x.id === s.activeId ? { ...x, endedAt: Date.now() } : x))
+            .filter((x) => x.id !== s.activeId || x.sets.length > 0),
+          activeId: null,
+          rest: null,
+        })),
+      discardSession: () =>
+        set((s) => ({ sessions: s.sessions.filter((x) => x.id !== s.activeId), activeId: null, rest: null })),
+      deleteSession: (id) => set((s) => ({ sessions: s.sessions.filter((x) => x.id !== id) })),
+
+      setSwap: (exId, name) =>
+        set((s) => {
+          const swaps = { ...s.swaps }
+          if (name) swaps[exId] = name
+          else delete swaps[exId]
+          return { swaps }
+        }),
+
+      startRest: (seconds, label) => set({ rest: { endsAt: Date.now() + seconds * 1000, total: seconds, label } }),
+      extendRest: (sec) =>
+        set((s) => (s.rest ? { rest: { ...s.rest, endsAt: s.rest.endsAt + sec * 1000, total: s.rest.total + sec } } : {})),
+      clearRest: () => set({ rest: null }),
+
+      logWeight: (kg, date = todayStr()) =>
+        set((s) => ({
+          weights: [...s.weights.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date)),
+        })),
+      deleteWeight: (date) => set((s) => ({ weights: s.weights.filter((w) => w.date !== date) })),
+
+      addFood: (date, item, qty = 1) =>
+        set((s) => ({
+          food: {
+            ...s.food,
+            [date]: [
+              ...(s.food[date] || []),
+              {
+                id: uid(),
+                itemId: item.id,
+                name: item.name,
+                protein: +(item.protein * qty).toFixed(1),
+                kcal: Math.round(item.kcal * qty),
+                qty,
+                ts: Date.now(),
+              },
+            ],
+          },
+        })),
+      removeFood: (date, id) => set((s) => ({ food: { ...s.food, [date]: (s.food[date] || []).filter((f) => f.id !== id) } })),
+      addCustomFood: (item) => set((s) => ({ customFoods: [...s.customFoods, { ...item, id: 'c-' + uid(), custom: true }] })),
+      removeCustomFood: (id) => set((s) => ({ customFoods: s.customFoods.filter((f) => f.id !== id) })),
+
+      exportData: () => {
+        const s = get()
+        return Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]]))
+      },
+      importData: (data) => set(Object.fromEntries(DATA_KEYS.filter((k) => k in data).map((k) => [k, data[k]]))),
+    }),
+    { name: 'iron-v2', version: 1 }
+  )
+)
+
+export const useActiveSession = () => useStore((s) => s.sessions.find((x) => x.id === s.activeId) || null)

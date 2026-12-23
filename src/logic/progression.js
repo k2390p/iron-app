@@ -1,0 +1,118 @@
+const DB_STEPS = [
+  1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40,
+  42.5, 45, 47.5, 50,
+]
+
+const stepSize = (ex) => (ex.equip === 'plates' ? 5 : 2.5)
+
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
+
+export const exKey = (ex, swaps) => (swaps[ex.id] ? `${ex.id}~${slug(swaps[ex.id])}` : ex.id)
+
+export const exName = (ex, swaps) => swaps[ex.id] || ex.name
+
+export const loadUp = (ex, load) => {
+  if (ex.equip === 'bw') return load
+  if (ex.equip === 'db') return DB_STEPS.find((s) => s > load) ?? load + 2.5
+  return +(load + stepSize(ex)).toFixed(2)
+}
+
+export const loadDown = (ex, load) => {
+  if (ex.equip === 'bw') return load
+  if (ex.equip === 'db') return [...DB_STEPS].reverse().find((s) => s < load) ?? Math.max(0, load - 1)
+  return Math.max(0, +(load - stepSize(ex)).toFixed(2))
+}
+
+const roundLoad = (ex, load, dir = 'nearest') => {
+  if (ex.equip === 'bw') return load
+  if (ex.equip === 'db') {
+    const sorted = [...DB_STEPS].sort((a, b) => Math.abs(a - load) - Math.abs(b - load))
+    let best = sorted[0]
+    if (dir === 'down' && best > load) best = loadDown(ex, best)
+    if (dir === 'up' && best < load) best = loadUp(ex, best)
+    return best
+  }
+  const step = stepSize(ex)
+  const fn = dir === 'down' ? Math.floor : dir === 'up' ? Math.ceil : Math.round
+  return fn(load / step) * step
+}
+
+export const e1rm = (load, reps, rir = 0) => (load > 0 ? load * (1 + (reps + (rir ?? 0)) / 30) : 0)
+
+export function historyFor(sessions, key, excludeId) {
+  return sessions
+    .filter((s) => s.id !== excludeId && s.endedAt)
+    .map((s) => ({
+      id: s.id,
+      date: s.date,
+      startedAt: s.startedAt,
+      sets: s.sets.filter((x) => x.key === key).sort((a, b) => a.setNo - b.setNo),
+    }))
+    .filter((h) => h.sets.length)
+    .sort((a, b) => b.startedAt - a.startedAt)
+}
+
+const belowRange = (ex, sess) =>
+  sess && sess.sets.filter((s) => s.reps < ex.repMin).length >= Math.ceil(sess.sets.length / 2)
+
+// Plan for the next session of an exercise, based on what was logged last time.
+export function planFor(ex, history, swapped) {
+  const last = history[0]
+  if (!last) {
+    return {
+      load: swapped ? 0 : ex.start,
+      reps: ex.repMin,
+      calibrate: true,
+      reason: swapped
+        ? 'New exercise. Pick a weight you could do for ~3 more reps.'
+        : 'First time. Calibrate: stop with ~3 reps left, adjust after set 1.',
+    }
+  }
+  const top = Math.max(...last.sets.map((s) => s.load))
+  const working = last.sets.filter((s) => s.load === top)
+  const minReps = Math.min(...working.map((s) => s.reps))
+  const enoughSets = working.length >= Math.min(ex.sets, last.sets.length)
+
+  if (enoughSets && minReps >= ex.repMax) {
+    return {
+      load: loadUp(ex, top),
+      reps: ex.repMin,
+      reason: `Hit ${ex.repMax} on every set last time. Go up.`,
+    }
+  }
+  if (belowRange(ex, last) && belowRange(ex, history[1])) {
+    return {
+      load: roundLoad(ex, top * 0.92, 'down'),
+      reps: ex.repMin,
+      reason: 'Below range twice. Drop ~8% and build back.',
+    }
+  }
+  const target = Math.min(ex.repMax, Math.max(ex.repMin, minReps + 1))
+  return {
+    load: top,
+    reps: target,
+    reason: `Same weight. Beat last time: aim ${target}+ reps.`,
+  }
+}
+
+// In-session autoregulation from the previous set.
+export function adjustAfterSet(ex, prev, plan) {
+  if (ex.equip === 'bw') return { load: prev.load, reps: plan.reps, hint: null }
+  const effort = prev.reps + (prev.rir ?? 0)
+  if (prev.reps >= ex.repMin && (prev.rir >= 4 || effort >= ex.repMax + 4)) {
+    if (ex.repsFirst) return { load: prev.load, reps: Math.min(ex.repMax, prev.reps + 1), hint: 'Easy. Add reps first.' }
+    const up = Math.max(loadUp(ex, prev.load), roundLoad(ex, prev.load * 1.075, 'nearest'))
+    return { load: up, reps: ex.repMin, hint: 'Too easy. Heavier this set.' }
+  }
+  if (prev.reps < ex.repMin - 1 || (prev.reps < ex.repMin && prev.rir <= 1)) {
+    const down = Math.min(loadDown(ex, prev.load), roundLoad(ex, prev.load * 0.925, 'nearest'))
+    return { load: down, reps: ex.repMin, hint: 'Below range. Lighter this set.' }
+  }
+  return {
+    load: prev.load,
+    reps: Math.min(ex.repMax, Math.max(ex.repMin, prev.reps)),
+    hint: null,
+  }
+}
+
+export const fmtLoad = (ex, load) => (ex.equip === 'bw' ? 'BW' : `${+load}`)
