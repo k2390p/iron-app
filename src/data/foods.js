@@ -6,6 +6,7 @@ export const FOODS = [
   { id: 'soya', name: 'Soya chunks 50 g dry', protein: 26, kcal: 175, group: 'protein' },
   { id: 'pb-sandwich', name: 'PB sandwich · Pintola HP 2 tbsp + 2 Zero Maida', protein: 16, kcal: 310, group: 'protein' },
   { id: 'curd', name: 'Curd 1 bowl', protein: 5, kcal: 90, group: 'protein' },
+  { id: 'palak-paneer', name: 'Palak paneer · 100 g Milky Mist paneer', protein: 22, kcal: 400, group: 'meal' },
   { id: 'dal', name: 'Dal 1 katori', protein: 7, kcal: 120, group: 'meal' },
   { id: 'phulka', name: 'Phulka', protein: 3, kcal: 100, group: 'meal' },
   { id: 'rice', name: 'Rice 1 cup', protein: 4, kcal: 200, group: 'meal' },
