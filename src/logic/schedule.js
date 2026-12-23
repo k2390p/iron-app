@@ -1,6 +1,7 @@
 import { addDays, daysBetween, parseDate } from './dates.js'
 
 const ORDER = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']
+const CATCH_UP_OK = ['d2', 'd5']
 const KICKOFF_START = '2026-12-23'
 const KICKOFF_END = '2026-12-27'
 
@@ -24,9 +25,12 @@ export function todayPlan(date, sessions) {
   const kickoffCap = from === KICKOFF_START ? 'd4' : 'd6'
   const capped = next && ORDER.indexOf(next) <= ORDER.indexOf(kickoffCap) ? next : null
   const rest = isSunday(date)
+  // Sunday catch-up only for a missed legs day — an upper day would collide
+  // with Monday's Upper — Heavy.
+  const legsMissed = CATCH_UP_OK.find((d) => !doneThisWeek.has(d) && ORDER.indexOf(d) <= ORDER.indexOf(kickoffCap))
   return {
     dayId: rest ? null : capped,
-    catchUp: rest ? capped : null,
+    catchUp: rest ? legsMissed || null : null,
     doneToday,
     doneCount: doneThisWeek.size,
   }
