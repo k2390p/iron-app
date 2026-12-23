@@ -7,13 +7,14 @@ export const FOODS = [
   { id: 'pb-sandwich', name: 'PB sandwich · Pintola HP 2 tbsp + 2 Zero Maida', protein: 16, kcal: 310, group: 'protein' },
   { id: 'curd', name: 'Curd 1 bowl', protein: 5, kcal: 90, group: 'protein' },
   { id: 'palak-paneer', name: 'Palak paneer · 100 g Milky Mist paneer', protein: 22, kcal: 400, group: 'meal' },
+  { id: 'soya-tehri', name: 'Soya tehri · 1 plate (⅓ of the pot)', protein: 25, kcal: 465, group: 'meal' },
   { id: 'dal', name: 'Dal 1 katori', protein: 7, kcal: 120, group: 'meal' },
   { id: 'phulka', name: 'Phulka', protein: 3, kcal: 100, group: 'meal' },
   { id: 'rice', name: 'Rice 1 cup', protein: 4, kcal: 200, group: 'meal' },
   { id: 'sabzi', name: 'Sabzi 1 katori', protein: 3, kcal: 100, group: 'meal' },
   { id: 'fruit', name: 'Fruit', protein: 1, kcal: 80, group: 'meal' },
   { id: 'oil', name: 'Oil / ghee 1 tsp', protein: 0, kcal: 45, group: 'meal' },
-  { id: 'tea', name: 'Tea with milk', protein: 2, kcal: 75, group: 'meal' },
+  { id: 'coffee', name: 'Sleepy Owl vanilla coffee · 150 ml milk', protein: 5, kcal: 95, group: 'meal' },
 ]
 
 export const isEggDay = (date) => {

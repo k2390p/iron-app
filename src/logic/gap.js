@@ -1,10 +1,10 @@
 // Suggest 1–3 small combos of quick-add foods that close today's protein gap
 // inside the calories left.
 
-const SKIP = new Set(['oil', 'tea', 'fruit'])
+const SKIP = new Set(['oil', 'coffee', 'fruit'])
 const SHAKES = new Set(['whey', 'amul-shake'])
-const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'eggs', 'pb-sandwich'])
-const DAILY_MAX = { whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'pb-sandwich': 1 }
+const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'eggs', 'pb-sandwich', 'soya-tehri'])
+const DAILY_MAX = { whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'pb-sandwich': 1, 'soya-tehri': 2 }
 const PER_PICK = { phulka: 3 }
 
 export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = {} } = {}) {
@@ -39,7 +39,7 @@ export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = 
 
   results.sort((a, b) => b.score - a.score)
   const isMeal = (r) =>
-    r.combo.some((i) => i.id === 'phulka' || i.id === 'rice') &&
+    r.combo.some((i) => i.id === 'phulka' || i.id === 'rice' || i.id === 'soya-tehri') &&
     !r.combo.some((i) => SHAKES.has(i.id)) &&
     r.combo.filter((i) => MAINS.has(i.id)).length <= 1
   const lead = (r) => [...r.combo].sort((a, b) => b.protein - a.protein)[0].id
