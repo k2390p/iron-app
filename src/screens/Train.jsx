@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
-import { DAYS } from '../data/program'
+import { DAYS, FINISHER } from '../data/program'
 import { todayStr, fmtClock, fmtDate } from '../logic/dates'
 import { todayPlan } from '../logic/schedule'
 import { exName } from '../logic/progression'
@@ -35,6 +35,7 @@ export default function Train({ onStart }) {
                 <div className="ex-name">{d.title}</div>
                 <div className="ex-sub">
                   {d.weekday} · {d.minutes} min
+                  {d.finisher ? ' + 4×4 treadmill' : ''}
                   {last ? ` · last ${fmtDate(last.date, { day: 'numeric', month: 'short' })}` : ''}
                 </div>
               </div>
@@ -58,6 +59,17 @@ export default function Train({ onStart }) {
                     </div>
                   </div>
                 ))}
+                {d.finisher && (
+                  <div className="plan-row">
+                    <div>
+                      <div className="plan-name">Finisher · {FINISHER.name}</div>
+                      <div className="muted small">
+                        3 min warm-up, then 4 min hard / 3 min easy · {FINISHER.hr} bpm on the hard blocks
+                      </div>
+                    </div>
+                    <div className="plan-sets tnum">4×4</div>
+                  </div>
+                )}
                 <button className="btn-primary big" onClick={() => onStart(d.id)}>
                   Start Day {d.num}
                 </button>

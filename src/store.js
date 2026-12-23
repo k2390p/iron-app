@@ -72,6 +72,9 @@ export const useStore = create(
         set((s) => ({
           sessions: mapActive(s, (x) => ({ ...x, warm: { ...x.warm, [id]: !x.warm?.[id] } })),
         })),
+      setCardio: (cardio) => set((s) => ({ sessions: mapActive(s, (x) => ({ ...x, cardio })), rest: null })),
+      updateCardio: (patch) =>
+        set((s) => ({ sessions: mapActive(s, (x) => ({ ...x, cardio: { ...(x.cardio || {}), ...patch } })) })),
       logActivity: (date, patch) =>
         set((s) => ({ activity: { ...s.activity, [date]: { ...(s.activity[date] || {}), ...patch } } })),
       toggleFlag: (key) =>
@@ -82,7 +85,7 @@ export const useStore = create(
         set((s) => ({
           sessions: s.sessions
             .map((x) => (x.id === s.activeId ? { ...x, endedAt: Date.now() } : x))
-            .filter((x) => x.id !== s.activeId || x.sets.length > 0),
+            .filter((x) => x.id !== s.activeId || x.sets.length > 0 || x.cardio?.roundsDone > 0),
           activeId: null,
           rest: null,
         })),

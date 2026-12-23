@@ -10,6 +10,8 @@ import { say, spokenKg, voiceSupported, voiceMode } from '../logic/voice'
 import { Stepper, Sheet, Icon } from '../components/ui'
 import { RestPanel, useRestClock } from '../components/RestBar'
 import FormSheet from '../components/FormSheet'
+import { CardioCard } from '../components/Cardio'
+import { cardioClock, hardDone } from '../logic/cardio'
 
 const RIR_CHIPS = [0, 1, 2, 3, 4]
 const ZERO_LEFT_BONUS = 30
@@ -444,6 +446,8 @@ export default function Workout({ session, onExit }) {
   const finishSession = useStore((s) => s.finishSession)
   const discardSession = useStore((s) => s.discardSession)
   const toggleWarm = useStore((s) => s.toggleWarm)
+  const setCardio = useStore((s) => s.setCardio)
+  const updateCardio = useStore((s) => s.updateCardio)
   const sleep = useStore((s) => s.sleep[session.date])
   const [expandedId, setExpandedId] = useState(null)
   const [warmOpen, setWarmOpen] = useState(session.sets.length === 0)
@@ -521,8 +525,10 @@ export default function Workout({ session, onExit }) {
       nextNo = next ? next.logged.length + 1 : 1
     }
     const bonus = vals?.rir === 0 && ex.rest > 0 ? ZERO_LEFT_BONUS : 0
-    const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : 'Last set done. Finish when ready.'
-    let speech = { next: 'Last set done. Finish when ready.', short: 'Last set done.' }
+    const cardioNext = day.finisher && !session.cardio
+    const doneText = cardioNext ? 'Last set done. Treadmill 4×4 next.' : 'Last set done. Finish when ready.'
+    const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : doneText
+    let speech = { next: doneText, short: cardioNext ? 'Last set done. Treadmill next.' : 'Last set done.' }
     if (next) {
       const prev = next === item ? vals : next.logged[next.logged.length - 1]
       const guide = formFor(next.ex, swaps)
@@ -614,6 +620,8 @@ export default function Workout({ session, onExit }) {
         />
       ))}
 
+      {day.finisher && <CardioCard session={session} />}
+
       <button className="btn-primary big finish-bottom" onClick={() => setFinishOpen(true)}>
         Finish workout
       </button>
@@ -639,11 +647,24 @@ export default function Workout({ session, onExit }) {
               <div className="muted small">kg volume</div>
             </div>
           </div>
+          {day.finisher && !session.cardio?.endedAt && !session.cardio?.skipped && (
+            <div className="nudge">
+              {session.cardio?.startedAt ? 'The treadmill 4×4 is still running.' : 'Treadmill 4×4 not done yet. It sits below the last exercise.'}
+            </div>
+          )}
           <button
             className="btn-primary big"
             onClick={() => {
+              const c = session.cardio
+              let rounds = c?.roundsDone || 0
+              if (c?.startedAt && !c.endedAt) {
+                rounds = hardDone(cardioClock(c))
+                if (rounds) updateCardio({ endedAt: Date.now(), roundsDone: rounds, pausedAt: null })
+                else setCardio(null)
+              }
+              const saved = doneSets > 0 || rounds > 0
               finishSession()
-              onExit(doneSets ? 'Workout saved' : null, doneSets ? session.id : null)
+              onExit(saved ? 'Workout saved' : null, saved ? session.id : null)
             }}
           >
             Save workout

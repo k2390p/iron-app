@@ -502,3 +502,39 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
   position: fixed; top: calc(var(--safe-t) + 12px); left: 50%; transform: translateX(-50%); z-index: 60;
   background: var(--card2); padding: 10px 18px; border-radius: 99px; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
+
+/* treadmill 4×4 finisher */
+.card.cardio { display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(255, 55, 95, 0.35); }
+.card.cardio.quiet { border-color: transparent; gap: 4px; }
+.card.cardio.done { border-color: rgba(166, 255, 0, 0.35); }
+.card.cardio.live.ph-hard { background: linear-gradient(180deg, rgba(255, 55, 95, 0.12), rgba(255, 55, 95, 0.02)); }
+.card.cardio.live.ph-easy, .card.cardio.live.ph-cool { border-color: rgba(90, 200, 250, 0.35); background: linear-gradient(180deg, rgba(90, 200, 250, 0.1), rgba(90, 200, 250, 0.02)); }
+.card.cardio.live.ph-warm { border-color: rgba(166, 255, 0, 0.35); }
+.eyebrow.pink { color: var(--pink); }
+.cardio-head { display: flex; justify-content: space-between; align-items: center; }
+.cardio-title { font-size: 20px; font-weight: 800; }
+.cardio-title .muted { font-weight: 600; font-size: 16px; }
+.cardio-sets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cardio-set { background: var(--card2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.cardio-set span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+.cardio-set.ph-hard span { color: var(--pink); }
+.cardio-set.ph-easy span { color: var(--cyan); }
+.cardio-set b { font-size: 18px; }
+.cardio-note { font-size: 13px; color: #d1d1d6; line-height: 1.4; }
+.cardio-line { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
+.cardio-seg { position: relative; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.1); flex-basis: 0; }
+.cardio-seg i { position: absolute; inset: 0 auto 0 0; display: block; }
+.cardio-seg.ph-hard i { background: var(--pink); }
+.cardio-seg.ph-easy i, .cardio-seg.ph-cool i { background: var(--cyan); }
+.cardio-seg.ph-warm i { background: var(--green); }
+.card.cardio .rest-actions { margin-top: 2px; }
+.cardio-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cardio-step { background: var(--card2); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.cardio-step .mini-step { justify-content: space-between; }
+.cardio-step .mini-step button { background: #3a3a3c; }
+.cardio-step .mini-step span { font-size: 18px; }
+.cardio-feels { display: flex; flex-direction: column; gap: 6px; }
+.cardio-feels .pill { text-align: left; padding: 12px 14px; }
+.cardio-feels .pill.on { background: rgba(166, 255, 0, 0.15); color: var(--green); }
+.cardio-pill .rest-pill-ring { background: conic-gradient(var(--tint) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.14) 0); }
+.cardio-pill.ph-hard { border-color: rgba(255, 55, 95, 0.6); }

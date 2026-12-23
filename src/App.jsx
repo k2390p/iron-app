@@ -5,6 +5,7 @@ import { unlockAudio } from './logic/device'
 import { returnFactor } from './logic/schedule'
 import { Icon } from './components/ui'
 import RestBar from './components/RestBar'
+import CardioBar from './components/Cardio'
 import Summary from './components/Summary'
 import Today from './screens/Today'
 import Train from './screens/Train'
@@ -27,9 +28,9 @@ export default function App() {
   const [summaryId, setSummaryId] = useState(null)
   const scroller = useRef(null)
 
-  const openRest = () => {
+  const openOn = (sel) => () => {
     setTab('train')
-    setTimeout(() => document.querySelector('[data-rest-target]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+    setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
   }
 
   useEffect(() => {
@@ -76,7 +77,8 @@ export default function App() {
       <main className="scroller" ref={scroller}>
         {screen}
       </main>
-      <RestBar onOpen={openRest} onTrain={tab === 'train' && !!active} />
+      <RestBar onOpen={openOn('[data-rest-target]')} onTrain={tab === 'train' && !!active} />
+      <CardioBar onOpen={openOn('[data-cardio]')} onTrain={tab === 'train' && !!active} />
       {toast && <div className="toast">{toast}</div>}
       {summaryId && <Summary sessionId={summaryId} onClose={() => setSummaryId(null)} />}
       <nav className="tabbar">

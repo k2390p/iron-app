@@ -154,7 +154,8 @@ function mergeChunk(id, local, remote) {
     }
   }
   if (id.startsWith('s_')) {
-    const score = (x) => (x.endedAt ? 1000 : 0) + (x.sets?.length || 0)
+    const score = (x) =>
+      (x.endedAt ? 1000 : 0) + (x.sets?.length || 0) + (x.cardio?.endedAt ? 50 : x.cardio?.startedAt ? 25 : 0) + (x.cardio?.feel ? 1 : 0)
     return score(remote) > score(local) ? remote : local
   }
   return { entries: unionBy(remote.entries, local.entries, 'id').sort((a, b) => a.ts - b.ts) }

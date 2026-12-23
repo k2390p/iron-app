@@ -278,6 +278,7 @@ export default function Progress() {
                 </div>
                 <div className="muted small tnum">
                   {fmtDate(s.date)} · {s.sets.length} sets · {fmtDuration(s.endedAt - s.startedAt)} · {Math.round(vol).toLocaleString()} kg
+                  {s.cardio?.roundsDone > 0 && ` · 4×4 ${s.cardio.roundsDone}/${s.cardio.rounds}`}
                 </div>
               </button>
               <button

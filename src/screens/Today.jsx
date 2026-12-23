@@ -415,7 +415,7 @@ export default function Today({ onStart, go }) {
       ) : day && !doneSuggested ? (
         <div className="card hero train-hero">
           <div className="eyebrow green">
-            Day {day.num} · {day.minutes} min · 4 pm
+            Day {day.num} · {day.minutes} min{day.finisher ? ' + 30 min treadmill' : ''} · 4 pm
           </div>
           <div className="hero-title">{day.title}</div>
           {shortSleep && (
@@ -433,6 +433,7 @@ export default function Today({ onStart, go }) {
             {day.exercises.map((e) => (
               <span key={e.id}>{e.name}</span>
             ))}
+            {day.finisher && <span>Treadmill 4×4</span>}
           </div>
           <button className="btn-primary big" onClick={() => onStart(day.id)}>
             Start workout

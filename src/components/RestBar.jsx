@@ -41,11 +41,11 @@ export function useRestClock() {
   return { rest, remaining, done: !!rest && remaining <= 0 }
 }
 
-function RestRing({ remaining, total, size = 128, stroke = 10 }) {
+export function RestRing({ remaining, total, size = 128, stroke = 10, label = 'Rest', tint }) {
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const left = Math.max(0, Math.min(1, remaining / total))
-  const color = remaining <= 10 ? '#ff9f0a' : '#a6ff00'
+  const color = tint || (remaining <= 10 ? '#ff9f0a' : '#a6ff00')
   return (
     <div className="rest-ring" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
@@ -65,7 +65,7 @@ function RestRing({ remaining, total, size = 128, stroke = 10 }) {
         />
       </svg>
       <div className="rest-ring-center">
-        <div className="rest-ring-label">Rest</div>
+        <div className="rest-ring-label">{label}</div>
         <div className="rest-ring-time tnum">{fmtClock(Math.max(0, remaining))}</div>
       </div>
     </div>

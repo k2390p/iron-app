@@ -7,6 +7,21 @@ const ex = (id, name, sets, repMin, repMax, rest, rir, rirDefault, start, equip,
 
 const GENERAL = ['5 min elliptical', 'Shoulder circles, arm swings, band pull-aparts · 2 min']
 
+// VO2 max finisher after the upper days that aren't followed by a leg day.
+// Hard target is 85–95% of max HR (~183 at 36). Speeds in km/h, incline in %.
+export const FINISHER = {
+  name: 'Treadmill 4×4',
+  warm: 180,
+  hard: 240,
+  easy: 180,
+  hr: '155–170',
+  warmSet: { speed: 5, incline: 4 },
+  easySet: { speed: 4.5, incline: 2 },
+  start: { speed: 5.5, incline: 10 },
+  maxIncline: 15,
+  minIncline: 4,
+}
+
 export const DAYS = [
   {
     id: 'd1', num: 1, weekday: 'Mon', title: 'Upper — Heavy', minutes: 70,
@@ -39,7 +54,7 @@ export const DAYS = [
     ],
   },
   {
-    id: 'd3', num: 3, weekday: 'Wed', title: 'Back Width + Rear Delts + Biceps', minutes: 65,
+    id: 'd3', num: 3, weekday: 'Wed', title: 'Back Width + Rear Delts + Biceps', minutes: 65, finisher: true,
     warmup: [...GENERAL],
     exercises: [
       ex('pulldown-wide', 'Wide-grip lat pulldown', 4, 8, 12, 120, '1–2', 2, 45, 'machine', { note: 'Chest up, pull to collarbone', ramp: 'medium' }),
@@ -78,7 +93,7 @@ export const DAYS = [
     ],
   },
   {
-    id: 'd6', num: 6, weekday: 'Sat', title: 'Upper — Pump', minutes: 55,
+    id: 'd6', num: 6, weekday: 'Sat', title: 'Upper — Pump', minutes: 55, finisher: true,
     warmup: [...GENERAL],
     exercises: [
       ex('incline-db-press', 'Incline dumbbell press', 3, 10, 12, 0, '1', 1, 20, 'db', { tag: 'A1', setup: 'Bench 30°', next: 'cs-row-pump', ramp: 'light' }),

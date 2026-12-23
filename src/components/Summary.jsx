@@ -4,6 +4,7 @@ import { dayById } from '../data/program'
 import { sessionSummary } from '../logic/summary'
 import { fmtDuration } from '../logic/dates'
 import { say, spokenKg } from '../logic/voice'
+import { settingText } from '../logic/cardio'
 
 const COLORS = ['#a6ff00', '#5ac8fa', '#ff375f', '#ff9f0a', '#ffffff']
 
@@ -136,6 +137,19 @@ export default function Summary({ sessionId, onClose }) {
             </div>
           ))}
         </div>
+        {session.cardio?.roundsDone > 0 && (
+          <div className="card list">
+            <div className="sum-row">
+              <div>
+                <div>Treadmill 4×4</div>
+                <div className="muted small tnum">
+                  {session.cardio.roundsDone} of {session.cardio.rounds} rounds · hard at {settingText(session.cardio)}
+                </div>
+              </div>
+              <span className="sum-badge up">VO2</span>
+            </div>
+          </div>
+        )}
         <p className="muted small">Next session's weights are already set from today's sets.</p>
         <button className="btn-primary big" onClick={onClose}>
           Done
