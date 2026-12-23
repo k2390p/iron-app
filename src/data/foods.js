@@ -4,6 +4,7 @@ export const FOODS = [
   { id: 'eggs', name: 'Eggs 2 whole + 4 whites', protein: 27, kcal: 212, group: 'fixed', egg: true },
   { id: 'hp-paneer', name: 'HP paneer 100 g', protein: 25, kcal: 170, group: 'protein' },
   { id: 'soya', name: 'Soya chunks 50 g dry', protein: 26, kcal: 175, group: 'protein' },
+  { id: 'pb-sandwich', name: 'PB sandwich · Pintola HP 2 tbsp + 2 Zero Maida', protein: 16, kcal: 310, group: 'protein' },
   { id: 'curd', name: 'Curd 1 bowl', protein: 5, kcal: 90, group: 'protein' },
   { id: 'dal', name: 'Dal 1 katori', protein: 7, kcal: 120, group: 'meal' },
   { id: 'phulka', name: 'Phulka', protein: 3, kcal: 100, group: 'meal' },
