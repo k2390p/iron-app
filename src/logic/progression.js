@@ -73,6 +73,33 @@ export function planFor(ex, history, swapped) {
   const minReps = Math.min(...working.map((s) => s.reps))
   const enoughSets = working.length >= Math.min(ex.sets, last.sets.length)
 
+  // Effort far off target → re-map the load to measured strength instead of
+  // creeping one plate at a time. "4+" counts as 4, so jumps stay conservative.
+  if (ex.equip !== 'bw' && !ex.repsFirst) {
+    const target = ex.rirDefault
+    const gap = last.sets.reduce((a, s) => a + (Math.min(s.rir ?? target, 4) - target), 0) / last.sets.length
+    const tooEasy = gap >= 1.5
+    const tooHard = minReps <= ex.repMin - 3
+    if (tooEasy || tooHard) {
+      const best = Math.max(...last.sets.map((s) => e1rm(s.load, s.reps, Math.min(s.rir ?? target, 4))))
+      const ideal = best / (1 + (ex.repMin + target) / 30)
+      const capped = Math.min(Math.max(ideal, top * 0.85), top * 1.15)
+      const load = roundLoad(ex, capped, 'down')
+      if (tooEasy && load > top)
+        return {
+          load,
+          reps: ex.repMin,
+          reason: `Last time had ~${gap.toFixed(1)} extra reps in reserve. Re-mapped to your strength: ${load} kg × ${ex.repMin}.`,
+        }
+      if (tooHard && load < top)
+        return {
+          load,
+          reps: ex.repMin,
+          reason: `Last time was well below range. Re-mapped to ${load} kg × ${ex.repMin}.`,
+        }
+    }
+  }
+
   if (enoughSets && minReps >= ex.repMax) {
     return {
       load: loadUp(ex, top),
