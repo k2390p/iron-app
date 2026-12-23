@@ -35,7 +35,8 @@ export const useStore = create(
       meals: [],
       checkins: [],
       rest: null,
-      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 },
+      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: true },
+      setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
 
       addWater: (date, ml) =>
         set((s) => ({ water: { ...s.water, [date]: Math.max(0, (s.water[date] || 0) + ml) } })),
@@ -98,7 +99,7 @@ export const useStore = create(
         }),
 
       startRest: (seconds, label, extra = {}) =>
-        set({ rest: { endsAt: Date.now() + seconds * 1000, total: seconds, label, ...extra } }),
+        set({ rest: { id: uid(), endsAt: Date.now() + seconds * 1000, total: seconds, label, ...extra } }),
       extendRest: (sec) =>
         set((s) => {
           if (!s.rest) return {}

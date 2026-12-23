@@ -6,6 +6,7 @@ import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, f
 import { perSide } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
+import { say, spokenKg, voiceSupported } from '../logic/voice'
 import { Stepper, Sheet, Icon } from '../components/ui'
 import { RestPanel, useRestClock } from '../components/RestBar'
 import FormSheet from '../components/FormSheet'
@@ -14,6 +15,21 @@ const RIR_CHIPS = [0, 1, 2, 3, 4]
 const ZERO_LEFT_BONUS = 30
 
 const rirText = (n) => (n === 4 ? '4+' : n)
+
+// Weights for the next set: in-session adjustment from the previous set, else the plan.
+function targetFor(item, prev, session) {
+  const { ex, plan } = item
+  const adj = prev ? adjustAfterSet(ex, prev, plan) : null
+  const rir = plan.calibrate || session.deload ? 3 : ex.rirDefault
+  return adj ? { load: adj.load, reps: adj.reps, rir, adj } : { load: plan.load, reps: plan.reps, rir, adj: null }
+}
+
+function spokenTarget(item, setNo, t, withName) {
+  const { ex, name } = item
+  const perArm = ex.setup?.includes('per arm') ? ' per arm' : ''
+  const weight = ex.equip === 'bw' ? '' : `${spokenKg(t.load)} kilos${ex.equip === 'db' ? ' each' : ''}, `
+  return `${withName ? `${name}. ` : ''}Set ${setNo}: ${weight}${t.reps} reps${perArm}. Stop with ${t.rir === 4 ? '4 or more' : t.rir} left.`
+}
 const setText = (ex, s) => `${ex.equip === 'bw' ? 'BW' : `${fmtLoad(ex, s.load)} kg`} × ${s.reps} · ${rirText(s.rir)} left`
 
 function Plates({ ex, load }) {
@@ -156,11 +172,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const done = logged.length >= planned
   const showNew = !done || extra
   const prev = logged[logged.length - 1]
-  const adj = prev ? adjustAfterSet(ex, prev, plan) : null
-  const rirDefault = plan.calibrate || session.deload ? 3 : ex.rirDefault
-  const defaults = adj
-    ? { load: adj.load, reps: adj.reps, rir: rirDefault }
-    : { load: plan.load, reps: plan.reps, rir: rirDefault }
+  const { adj, ...defaults } = targetFor(item, prev, session)
   const last = history[0]
   const flagged = session.flags?.[key]
   const toggleWarm = useStore((s) => s.toggleWarm)
@@ -393,7 +405,14 @@ export default function Workout({ session, onExit }) {
   const [warmOpen, setWarmOpen] = useState(session.sets.length === 0)
   const [finishOpen, setFinishOpen] = useState(false)
   const day = dayById(session.dayId)
+  const voice = useStore((s) => s.settings.voice !== false)
+  const setSetting = useStore((s) => s.setSetting)
   useWakeLock(true)
+
+  useEffect(() => {
+    if (session.sets.length === 0 && Date.now() - session.startedAt < 5000)
+      say(`Day ${day.num}, ${day.title}. Start with the warm-up: ${day.warmup[0]}.`)
+  }, [])
 
   const items = useMemo(
     () =>
@@ -437,6 +456,8 @@ export default function Workout({ session, onExit }) {
     if (partner) {
       clearRest()
       setExpandedId(partner.ex.id)
+      const pNo = partner.logged.length + 1
+      say(`Now ${spokenTarget(partner, pNo, targetFor(partner, partner.logged[partner.logged.length - 1], session), true)}`)
       return
     }
     let next = null
@@ -456,7 +477,16 @@ export default function Workout({ session, onExit }) {
     }
     const bonus = vals?.rir === 0 && ex.rest > 0 ? ZERO_LEFT_BONUS : 0
     const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : 'Last set done. Finish when ready.'
-    if (ex.rest > 0) startRest(ex.rest + bonus, label, { key: next?.key ?? null, bonus })
+    let speech = { next: 'Last set done. Finish when ready.' }
+    if (next) {
+      const prev = next === item ? vals : next.logged[next.logged.length - 1]
+      const guide = formFor(next.ex, swaps)
+      speech = {
+        next: spokenTarget(next, nextNo, targetFor(next, prev, session), next !== item),
+        cue: guide ? guide.cues[nextNo % guide.cues.length] : null,
+      }
+    }
+    if (ex.rest > 0) startRest(ex.rest + bonus, label, { key: next?.key ?? null, bonus, speech })
   }
 
   const totalSets = items.reduce((a, it) => a + it.planned, 0)
@@ -472,9 +502,27 @@ export default function Workout({ session, onExit }) {
           </div>
           <h1 className="wk-title">{day.title}</h1>
         </div>
-        <button className="btn-finish" onClick={() => setFinishOpen(true)}>
-          Finish
-        </button>
+        <div className="wk-head-actions">
+          {voiceSupported() && (
+            <button
+              className={'voice-btn' + (voice ? ' on' : '')}
+              aria-label={voice ? 'Voice coach on' : 'Voice coach off'}
+              onClick={() => {
+                unlockAudio()
+                setSetting('voice', !voice)
+                if (!voice) say('Voice coach on.', { force: true })
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 9v6h4l5 4V5L8 9H4z" />
+                {voice ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
+              </svg>
+            </button>
+          )}
+          <button className="btn-finish" onClick={() => setFinishOpen(true)}>
+            Finish
+          </button>
+        </div>
       </header>
       <div className="wk-progress">
         <div className="wk-progress-fill" style={{ width: `${Math.min(100, (doneSets / totalSets) * 100)}%` }} />

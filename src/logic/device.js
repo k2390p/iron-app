@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
+import { unlockVoice } from './voice'
 
 let ctx = null
 
 export function unlockAudio() {
+  unlockVoice()
   try {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext

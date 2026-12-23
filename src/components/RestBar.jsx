@@ -2,6 +2,31 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { beep, tick } from '../logic/device'
 import { fmtClock } from '../logic/dates'
+import { say, voiceOn } from '../logic/voice'
+
+const restWords = (sec) => {
+  const m = Math.floor(sec / 60)
+  const s = Math.round(sec % 60)
+  if (sec < 120 && s) return `${Math.round(sec)} seconds`
+  if (!s) return `${m} minute${m > 1 ? 's' : ''}`
+  if (s === 30) return `${m} and a half minutes`
+  return `${Math.round(sec / 60)} minutes`
+}
+
+// Spoken during a rest: length at the start, a form tip mid-rest, the next
+// set at 10 s, then "Go".
+function useRestSpeech(rest, remaining) {
+  const said = useRef(new Set())
+  useEffect(() => {
+    if (!rest?.speech || !voiceOn()) return
+    const once = (k) => !said.current.has(rest.id + k) && said.current.add(rest.id + k)
+    const cueAt = Math.min(45, Math.round(rest.total / 2))
+    if (rest.total >= 30 && remaining > cueAt && once(':start')) say(`Rest ${restWords(rest.total)}.`)
+    else if (rest.speech.cue && remaining <= cueAt && remaining > 14 && once(':cue')) say(`Form tip. ${rest.speech.cue}.`)
+    else if (remaining <= 10 && remaining > 4 && once(':next')) say(`10 seconds. ${rest.speech.next}`)
+    else if (remaining <= 0 && remaining > -3 && once(':go')) say('Go.')
+  }, [rest, remaining])
+}
 
 export function useRestClock() {
   const rest = useStore((s) => s.rest)
@@ -98,6 +123,7 @@ export default function RestBar({ onOpen, onTrain }) {
   const { rest, remaining, done } = useRestClock()
   const clearRest = useStore((s) => s.clearRest)
   const fired = useRef(null)
+  useRestSpeech(rest, remaining)
 
   useEffect(() => {
     if (!rest) return

@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useStore } from '../store'
 import { dayById } from '../data/program'
 import { sessionSummary } from '../logic/summary'
 import { fmtDuration } from '../logic/dates'
+import { say, spokenKg } from '../logic/voice'
 
 const COLORS = ['#a6ff00', '#5ac8fa', '#ff375f', '#ff9f0a', '#ffffff']
 
@@ -42,8 +43,20 @@ function Confetti() {
 export default function Summary({ sessionId, onClose }) {
   const sessions = useStore((s) => s.sessions)
   const session = sessions.find((s) => s.id === sessionId)
-  if (!session) return null
-  const sum = sessionSummary(session, sessions)
+  const sum = session ? sessionSummary(session, sessions) : null
+
+  useEffect(() => {
+    if (!sum) return
+    const prs = sum.exercises.filter((e) => e.prs.length)
+    say(
+      prs.length
+        ? `Workout saved. ${prs.length} personal record${prs.length > 1 ? 's' : ''}. ` +
+            prs.map((e) => `${e.name}, ${e.top.load ? `${spokenKg(e.top.load)} kilos for ` : ''}${e.top.reps}`).join('. ')
+        : 'Workout saved. Nice work.'
+    )
+  }, [sessionId])
+
+  if (!sum) return null
   const day = dayById(session.dayId)
   const volDelta = sum.lastVolume ? Math.round(((sum.volume - sum.lastVolume) / sum.lastVolume) * 100) : null
 

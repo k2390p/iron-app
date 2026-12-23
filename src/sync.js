@@ -55,7 +55,7 @@ if (import.meta.env.VITE_USE_EMULATOR) {
 }
 
 const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'water', 'sleep', 'waist', 'meals', 'checkins', 'activeId']
-const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 }
+const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: true }
 
 const stable = (v) => {
   if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']'
