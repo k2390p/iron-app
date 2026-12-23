@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore, useActiveSession } from './store'
 import { phaseFor, todayStr } from './logic/dates'
 import { unlockAudio } from './logic/device'
+import { returnFactor } from './logic/schedule'
 import { Icon } from './components/ui'
 import RestBar from './components/RestBar'
 import Today from './screens/Today'
@@ -40,7 +41,8 @@ export default function App() {
       setTab('train')
       return
     }
-    startSession(dayId, phaseFor(todayStr()).deload)
+    const today = todayStr()
+    startSession(dayId, phaseFor(today).deload, returnFactor(today, useStore.getState().sessions))
     setTab('train')
   }
 

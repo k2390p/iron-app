@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { DAYS } from '../data/program'
-import { todayStr, suggestedDayId, fmtClock, fmtDate } from '../logic/dates'
+import { todayStr, fmtClock, fmtDate } from '../logic/dates'
+import { todayPlan } from '../logic/schedule'
 import { exName } from '../logic/progression'
 
 export default function Train({ onStart }) {
   const today = todayStr()
-  const suggested = suggestedDayId(today)
   const sessions = useStore((s) => s.sessions)
+  const plan = todayPlan(today, sessions)
+  const suggested = plan.dayId || plan.catchUp
   const swaps = useStore((s) => s.swaps)
   const [open, setOpen] = useState(suggested || 'd1')
 

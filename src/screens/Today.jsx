@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useStore, useActiveSession } from '../store'
 import { dayById } from '../data/program'
-import { todayStr, fmtDate, suggestedDayId, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
+import { todayStr, fmtDate, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
+import { todayPlan, returnFactor } from '../logic/schedule'
 import { Ring, Stepper } from '../components/ui'
 import { SyncPill } from '../components/Sync'
 
@@ -97,10 +98,11 @@ export default function Today({ onStart, go }) {
   const [picking, setPicking] = useState(false)
 
   const phase = phaseFor(today)
-  const suggested = suggestedDayId(today)
-  const doneToday = sessions.filter((s) => s.date === today && s.endedAt)
-  const day = suggested && dayById(suggested)
-  const doneSuggested = doneToday.find((s) => s.dayId === suggested)
+  const plan = todayPlan(today, sessions)
+  const day = plan.dayId && dayById(plan.dayId)
+  const doneSuggested = plan.doneToday
+  const catchUp = plan.catchUp && dayById(plan.catchUp)
+  const back = returnFactor(today, sessions)
 
   const protein = food.reduce((a, f) => a + f.protein, 0)
   const kcal = food.reduce((a, f) => a + f.kcal, 0)
@@ -137,6 +139,12 @@ export default function Today({ onStart, go }) {
             Day {day.num} · {day.minutes} min · 4 pm
           </div>
           <div className="hero-title">{day.title}</div>
+          {back && (
+            <div className="banner">
+              Back after {back.gap} days: {Math.round(back.factor * 100)}% weights and one set fewer today. The app ramps you
+              back from there.
+            </div>
+          )}
           <div className="ex-list-mini">
             {day.exercises.map((e) => (
               <span key={e.id}>{e.name}</span>
@@ -153,6 +161,16 @@ export default function Today({ onStart, go }) {
         <div className="card hero">
           <div className="eyebrow green">{doneSuggested ? 'Done today ✓' : 'Rest day'}</div>
           <div className="hero-title">{doneSuggested ? 'Great session. Recover and eat.' : 'Walk 10k steps, eat your protein.'}</div>
+          {catchUp && !doneSuggested && (
+            <>
+              <div className="muted small">
+                Missed Day {catchUp.num} ({catchUp.title}) this week. Optional catch-up today.
+              </div>
+              <button className="btn-primary big" onClick={() => onStart(catchUp.id)}>
+                Catch up Day {catchUp.num}
+              </button>
+            </>
+          )}
           <button className="btn-secondary" onClick={() => setPicking(true)}>
             Train anyway
           </button>

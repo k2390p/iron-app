@@ -19,12 +19,15 @@ export const useStore = create(
       rest: null,
       settings: { proteinTarget: 160, kcalTarget: 1900 },
 
-      startSession: (dayId, deload) => {
+      startSession: (dayId, deload, returning) => {
         const id = uid()
         set((s) => ({
           sessions: [
             ...s.sessions,
-            { id, dayId, date: todayStr(), startedAt: Date.now(), endedAt: null, sets: [], flags: {}, deload: !!deload },
+            {
+              id, dayId, date: todayStr(), startedAt: Date.now(), endedAt: null, sets: [], flags: {},
+              deload: !!deload, returning: returning || null,
+            },
           ],
           activeId: id,
         }))

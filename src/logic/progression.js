@@ -23,7 +23,7 @@ export const loadDown = (ex, load) => {
   return Math.max(0, +(load - stepSize(ex)).toFixed(2))
 }
 
-const roundLoad = (ex, load, dir = 'nearest') => {
+export const roundLoad = (ex, load, dir = 'nearest') => {
   if (ex.equip === 'bw') return load
   if (ex.equip === 'db') {
     const sorted = [...DB_STEPS].sort((a, b) => Math.abs(a - load) - Math.abs(b - load))

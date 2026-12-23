@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { dayById, SWAPS, EQUIP_LABEL } from '../data/program'
-import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad, rampSets } from '../logic/progression'
+import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad, rampSets, roundLoad } from '../logic/progression'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
 import { Stepper, Sheet, Icon } from '../components/ui'
@@ -305,14 +305,25 @@ export default function Workout({ session, onExit }) {
       day.exercises.map((ex) => {
         const key = exKey(ex, swaps)
         const history = historyFor(sessions, key, session.id)
+        let plan = planFor(ex, history, !!swaps[ex.id])
+        let planned = session.deload ? Math.ceil(ex.sets / 2) : ex.sets
+        const back = session.returning
+        if (back && !session.deload && history.length) {
+          plan = {
+            ...plan,
+            load: roundLoad(ex, plan.load * back.factor, 'down'),
+            reason: `Back after ${back.gap} days: ${Math.round(back.factor * 100)}% weight, one set fewer. Stop with 2–3 reps left.`,
+          }
+          planned = Math.max(2, planned - 1)
+        }
         return {
           ex,
           key,
           name: exName(ex, swaps),
           history,
-          plan: planFor(ex, history, !!swaps[ex.id]),
+          plan,
           logged: session.sets.filter((s) => s.key === key).sort((a, b) => a.setNo - b.setNo),
-          planned: session.deload ? Math.ceil(ex.sets / 2) : ex.sets,
+          planned,
         }
       }),
     [day, swaps, sessions, session]
