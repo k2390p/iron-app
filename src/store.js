@@ -4,7 +4,18 @@ import { todayStr, uid } from './logic/dates'
 
 const DATA_KEYS = [
   'sessions', 'activeId', 'weights', 'food', 'swaps', 'customFoods', 'settings', 'activity', 'water', 'sleep', 'waist',
+  'meals', 'checkins',
 ]
+
+const foodEntry = (item, qty) => ({
+  id: uid(),
+  itemId: item.id,
+  name: item.name,
+  protein: +(item.protein * qty).toFixed(1),
+  kcal: Math.round(item.kcal * qty),
+  qty,
+  ts: Date.now(),
+})
 
 const mapActive = (s, fn) => s.sessions.map((x) => (x.id === s.activeId ? fn(x) : x))
 
@@ -21,6 +32,8 @@ export const useStore = create(
       water: {},
       sleep: {},
       waist: [],
+      meals: [],
+      checkins: [],
       rest: null,
       settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 },
 
@@ -84,9 +97,14 @@ export const useStore = create(
           return { swaps }
         }),
 
-      startRest: (seconds, label) => set({ rest: { endsAt: Date.now() + seconds * 1000, total: seconds, label } }),
+      startRest: (seconds, label, extra = {}) =>
+        set({ rest: { endsAt: Date.now() + seconds * 1000, total: seconds, label, ...extra } }),
       extendRest: (sec) =>
-        set((s) => (s.rest ? { rest: { ...s.rest, endsAt: s.rest.endsAt + sec * 1000, total: s.rest.total + sec } } : {})),
+        set((s) => {
+          if (!s.rest) return {}
+          const endsAt = Math.max(Date.now() + 1000, s.rest.endsAt + sec * 1000)
+          return { rest: { ...s.rest, endsAt, total: Math.max(1, s.rest.total + (endsAt - s.rest.endsAt) / 1000) } }
+        }),
       clearRest: () => set({ rest: null }),
 
       logWeight: (kg, date = todayStr()) =>
@@ -95,25 +113,26 @@ export const useStore = create(
         })),
       deleteWeight: (date) => set((s) => ({ weights: s.weights.filter((w) => w.date !== date) })),
 
-      addFood: (date, item, qty = 1) =>
-        set((s) => ({
-          food: {
-            ...s.food,
-            [date]: [
-              ...(s.food[date] || []),
-              {
-                id: uid(),
-                itemId: item.id,
-                name: item.name,
-                protein: +(item.protein * qty).toFixed(1),
-                kcal: Math.round(item.kcal * qty),
-                qty,
-                ts: Date.now(),
-              },
-            ],
-          },
-        })),
+      addFood: (date, item, qty = 1) => get().addFoods(date, [item], qty)[0],
+      addFoods: (date, items, qty = 1) => {
+        const entries = items.map((item) => foodEntry(item, qty))
+        set((s) => ({ food: { ...s.food, [date]: [...(s.food[date] || []), ...entries] } }))
+        return entries.map((e) => e.id)
+      },
       removeFood: (date, id) => set((s) => ({ food: { ...s.food, [date]: (s.food[date] || []).filter((f) => f.id !== id) } })),
+      removeFoods: (date, ids) =>
+        set((s) => ({ food: { ...s.food, [date]: (s.food[date] || []).filter((f) => !ids.includes(f.id)) } })),
+      saveMeal: (meal) =>
+        set((s) => {
+          const m = { ...meal, id: meal.id || 'm-' + uid() }
+          return { meals: [...s.meals.filter((x) => x.id !== m.id), m] }
+        }),
+      deleteMeal: (id) => set((s) => ({ meals: s.meals.filter((m) => m.id !== id) })),
+      addCheckin: (c) =>
+        set((s) => ({
+          checkins: [...s.checkins.filter((x) => x.week !== c.week), c].sort((a, b) => a.week.localeCompare(b.week)),
+          settings: { ...s.settings, kcalTarget: c.to },
+        })),
       addCustomFood: (item) => set((s) => ({ customFoods: [...s.customFoods, { ...item, id: 'c-' + uid(), custom: true }] })),
       removeCustomFood: (id) => set((s) => ({ customFoods: s.customFoods.filter((f) => f.id !== id) })),
 
@@ -129,6 +148,8 @@ export const useStore = create(
       merge: (persisted, current) => ({
         ...current,
         ...persisted,
+        meals: persisted?.meals || [],
+        checkins: persisted?.checkins || [],
         settings: { ...current.settings, ...(persisted?.settings || {}) },
       }),
     }

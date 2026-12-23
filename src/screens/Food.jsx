@@ -1,35 +1,148 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { FOODS, isEggDay } from '../data/foods'
 import { todayStr, addDays, fmtDate } from '../logic/dates'
+import { fillGap } from '../logic/gap'
 import { Ring, Sheet } from '../components/ui'
+
+const short = (name) => name.split(' · ')[0]
+
+function groupEntries(entries) {
+  const map = new Map()
+  for (const e of entries) {
+    const k = e.itemId === 'adhoc' ? e.id : e.itemId
+    const g = map.get(k) || { key: k, itemId: e.itemId, name: e.name, qty: 0, protein: 0, kcal: 0, ids: [], ts: 0, unit: e }
+    g.qty += e.qty
+    g.protein += e.protein
+    g.kcal += e.kcal
+    g.ids.push(e.id)
+    g.ts = Math.max(g.ts, e.ts)
+    map.set(k, g)
+  }
+  return [...map.values()].sort((a, b) => b.ts - a.ts)
+}
+
+const mealTotals = (meal, byId) =>
+  meal.items.reduce(
+    (t, { itemId, n }) => {
+      const it = byId[itemId]
+      return it ? { protein: t.protein + it.protein * n, kcal: t.kcal + it.kcal * n } : t
+    },
+    { protein: 0, kcal: 0 }
+  )
+
+function MealEditor({ meal, items, byId, todayCounts, onSave, onDelete, onClose }) {
+  const [name, setName] = useState(meal?.name || '')
+  const [counts, setCounts] = useState(() => Object.fromEntries((meal?.items || []).map((i) => [i.itemId, i.n])))
+  const list = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([itemId, n]) => ({ itemId, n }))
+  const tot = mealTotals({ items: list }, byId)
+  const bump = (id, d) => setCounts((c) => ({ ...c, [id]: Math.max(0, (c[id] || 0) + d) }))
+  return (
+    <Sheet title={meal ? 'Edit meal' : 'New meal'} onClose={onClose}>
+      <input className="text-input" placeholder="Name (e.g. Usual dinner)" value={name} onChange={(e) => setName(e.target.value)} />
+      {!meal && Object.keys(todayCounts).length > 0 && (
+        <button className="link" onClick={() => setCounts({ ...todayCounts })}>
+          Start from today's log
+        </button>
+      )}
+      <div className="meal-items">
+        {items.map((it) => (
+          <div key={it.id} className={'meal-item' + (counts[it.id] ? ' on' : '')}>
+            <div>
+              <div>{short(it.name)}</div>
+              <div className="muted small tnum">
+                {it.protein} g · {it.kcal} kcal
+              </div>
+            </div>
+            <div className="mini-step">
+              <button onClick={() => bump(it.id, -1)} disabled={!counts[it.id]}>
+                −
+              </button>
+              <span className="tnum">{counts[it.id] || 0}</span>
+              <button onClick={() => bump(it.id, 1)}>+</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="meal-total tnum">
+        <span className="cyan">{Math.round(tot.protein)} g protein</span> · {Math.round(tot.kcal)} kcal
+      </div>
+      <button
+        className="btn-primary big"
+        disabled={!name.trim() || !list.length}
+        onClick={() => onSave({ id: meal?.id, name: name.trim(), items: list })}
+      >
+        Save meal
+      </button>
+      {meal && (
+        <button className="link danger center" onClick={onDelete}>
+          Delete meal
+        </button>
+      )}
+    </Sheet>
+  )
+}
 
 export default function Food() {
   const [date, setDate] = useState(todayStr())
   const entries = useStore((s) => s.food[date] || [])
   const customFoods = useStore((s) => s.customFoods)
+  const meals = useStore((s) => s.meals)
   const settings = useStore((s) => s.settings)
-  const addFood = useStore((s) => s.addFood)
+  const addFoods = useStore((s) => s.addFoods)
   const removeFood = useStore((s) => s.removeFood)
+  const removeFoods = useStore((s) => s.removeFoods)
   const addCustomFood = useStore((s) => s.addCustomFood)
   const removeCustomFood = useStore((s) => s.removeCustomFood)
+  const saveMeal = useStore((s) => s.saveMeal)
+  const deleteMeal = useStore((s) => s.deleteMeal)
   const [customOpen, setCustomOpen] = useState(false)
+  const [mealEdit, setMealEdit] = useState(null)
   const [form, setForm] = useState({ name: '', protein: '', kcal: '', save: true })
   const [flash, setFlash] = useState(null)
+  const [undo, setUndo] = useState(null)
+  const lastAdd = useRef(null)
+
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 4500)
+    return () => clearTimeout(t)
+  }, [undo])
 
   const protein = entries.reduce((a, f) => a + f.protein, 0)
   const kcal = entries.reduce((a, f) => a + f.kcal, 0)
   const eggDay = isEggDay(date)
   const isToday = date === todayStr()
   const counts = entries.reduce((m, e) => ({ ...m, [e.itemId]: (m[e.itemId] || 0) + e.qty }), {})
+  const items = [...FOODS, ...customFoods]
+  const byId = Object.fromEntries(items.map((i) => [i.id, i]))
+  const proteinLeft = Math.max(0, Math.round(settings.proteinTarget - protein))
+  const kcalLeft = Math.max(0, settings.kcalTarget - kcal)
+  const gap = isToday ? fillGap(items, proteinLeft, kcalLeft, { eggDay, counts }) : []
 
-  const add = (item, qty = 1) => {
-    addFood(date, item, qty)
+  const addMany = (list, text) => {
+    const ids = addFoods(date, list)
+    setUndo({ ids, text })
+  }
+
+  const add = (item) => {
+    const now = Date.now()
+    const again = lastAdd.current && lastAdd.current.id === item.id && now - lastAdd.current.ts < 2500
+    lastAdd.current = { id: item.id, ts: now }
+    addMany([item], again ? `${short(item.name)} added again (×${(counts[item.id] || 0) + 1}). Double tap?` : `Added ${short(item.name)}`)
     setFlash(item.id)
     setTimeout(() => setFlash(null), 400)
   }
 
-  const items = [...FOODS, ...customFoods]
+  const itemForGroup = (g) =>
+    byId[g.itemId] || { id: g.itemId, name: g.name, protein: g.unit.protein / g.unit.qty, kcal: g.unit.kcal / g.unit.qty }
+
+  const addMeal = (meal) => {
+    const list = meal.items.flatMap(({ itemId, n }) => (byId[itemId] ? Array(n).fill(byId[itemId]) : []))
+    if (list.length) addMany(list, `Added ${meal.name} (${list.length} items)`)
+  }
 
   return (
     <div className="screen">
@@ -58,13 +171,71 @@ export default function Food() {
       </div>
       <div className="remaining tnum">
         <span>
-          <b className="cyan">{Math.max(0, Math.round(settings.proteinTarget - protein))} g</b> protein left
+          <b className="cyan">{proteinLeft} g</b> protein left
         </span>
         <span>
-          <b className="pink">{Math.max(0, settings.kcalTarget - kcal).toLocaleString()}</b> kcal left
+          <b className="pink">{kcalLeft.toLocaleString()}</b> kcal left
         </span>
       </div>
       {!eggDay && <div className="banner">No eggs today. Use HP paneer 100 g or soya 50 g for the 25 g gap.</div>}
+
+      {gap.length > 0 && (
+        <>
+          <div className="section-title">Fill the gap</div>
+          <div className="card gap-card">
+            {gap.map((g) => (
+              <div key={g.items.map((x) => x.item.id + x.n).join()} className="gap-row">
+                <div>
+                  <div>{g.items.map(({ item, n }) => (n > 1 ? `${n}× ` : '') + short(item.name)).join(' + ')}</div>
+                  <div className="muted small tnum">
+                    <span className="cyan">+{g.protein} g</span> · {g.kcal} kcal → {Math.round(protein + g.protein)} g ·{' '}
+                    {(kcal + g.kcal).toLocaleString()} kcal
+                  </div>
+                </div>
+                <button
+                  className="pill"
+                  onClick={() =>
+                    addMany(
+                      g.items.flatMap(({ item, n }) => Array(n).fill(item)),
+                      `Added ${g.items.length} item${g.items.length > 1 ? 's' : ''}`
+                    )
+                  }
+                >
+                  Add
+                </button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="section-title">Meals</div>
+      <div className="food-grid">
+        {meals.map((m) => {
+          const t = mealTotals(m, byId)
+          return (
+            <button
+              key={m.id}
+              className="food-tile meal"
+              onClick={() => addMeal(m)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setMealEdit(m)
+              }}
+            >
+              <div className="food-name">{m.name}</div>
+              <div className="food-macros tnum">
+                <span className="cyan">{Math.round(t.protein)} g</span> · {Math.round(t.kcal)}
+              </div>
+            </button>
+          )
+        })}
+        <button className="food-tile add" onClick={() => setMealEdit('new')}>
+          <div className="food-name">+ New meal</div>
+          <div className="food-macros">one-tap combo</div>
+        </button>
+      </div>
+      {meals.length > 0 && <p className="muted small">Long-press a meal to edit it.</p>}
 
       <div className="section-title">Quick add</div>
       <div className="food-grid">
@@ -97,27 +268,73 @@ export default function Food() {
       <div className="section-title">Logged {entries.length ? `· ${entries.length}` : ''}</div>
       <div className="card list">
         {entries.length === 0 && <div className="muted small pad">Nothing yet. Tap a tile above.</div>}
-        {[...entries].reverse().map((e) => (
-          <div key={e.id} className="food-row">
+        {groupEntries(entries).map((g) => (
+          <div key={g.key} className="food-row">
             <div>
               <div>
-                {e.name}
-                {e.qty !== 1 ? ` × ${e.qty}` : ''}
+                {short(g.name)}
+                {g.qty !== 1 && <b className="qty-badge tnum">×{+g.qty.toFixed(2)}</b>}
               </div>
               <div className="muted small tnum">
-                {new Date(e.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                {new Date(g.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
               </div>
             </div>
             <div className="tnum food-row-macros">
-              <span className="cyan">{e.protein} g</span>
-              <span>{e.kcal}</span>
+              <span className="cyan">{+g.protein.toFixed(1)} g</span>
+              <span>{g.kcal}</span>
             </div>
-            <button className="x-btn" onClick={() => removeFood(date, e.id)} aria-label="remove">
-              ×
-            </button>
+            {g.itemId === 'adhoc' ? (
+              <button className="x-btn" onClick={() => removeFood(date, g.ids[0])} aria-label="remove">
+                ×
+              </button>
+            ) : (
+              <div className="mini-step">
+                <button onClick={() => removeFood(date, g.ids[g.ids.length - 1])} aria-label="one less">
+                  −
+                </button>
+                <button onClick={() => add(itemForGroup(g))} aria-label="one more">
+                  +
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
+
+      {undo && (
+        <div className="undo-toast">
+          <span>{undo.text}</span>
+          <button
+            onClick={() => {
+              removeFoods(date, undo.ids)
+              setUndo(null)
+              lastAdd.current = null
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+
+      {mealEdit && (
+        <MealEditor
+          meal={mealEdit === 'new' ? null : mealEdit}
+          items={items}
+          byId={byId}
+          todayCounts={Object.fromEntries(Object.entries(counts).filter(([id]) => byId[id]))}
+          onSave={(m) => {
+            saveMeal(m)
+            setMealEdit(null)
+          }}
+          onDelete={() => {
+            if (confirm('Delete this meal?')) {
+              deleteMeal(mealEdit.id)
+              setMealEdit(null)
+            }
+          }}
+          onClose={() => setMealEdit(null)}
+        />
+      )}
 
       {customOpen && (
         <Sheet title="Custom food" onClose={() => setCustomOpen(false)}>
@@ -153,7 +370,7 @@ export default function Food() {
             onClick={() => {
               const item = { name: form.name.trim(), protein: +form.protein || 0, kcal: +form.kcal || 0 }
               if (form.save) addCustomFood(item)
-              add({ ...item, id: 'adhoc' })
+              addMany([{ ...item, id: 'adhoc' }], `Added ${item.name}`)
               setForm({ name: '', protein: '', kcal: '', save: true })
               setCustomOpen(false)
             }}

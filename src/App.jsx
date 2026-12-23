@@ -5,6 +5,7 @@ import { unlockAudio } from './logic/device'
 import { returnFactor } from './logic/schedule'
 import { Icon } from './components/ui'
 import RestBar from './components/RestBar'
+import Summary from './components/Summary'
 import Today from './screens/Today'
 import Train from './screens/Train'
 import Workout from './screens/Workout'
@@ -23,7 +24,13 @@ export default function App() {
   const startSession = useStore((s) => s.startSession)
   const [tab, setTab] = useState(active ? 'train' : 'today')
   const [toast, setToast] = useState(null)
+  const [summaryId, setSummaryId] = useState(null)
   const scroller = useRef(null)
+
+  const openRest = () => {
+    setTab('train')
+    setTimeout(() => document.querySelector('[data-rest-target]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80)
+  }
 
   useEffect(() => {
     scroller.current?.scrollTo(0, 0)
@@ -52,8 +59,9 @@ export default function App() {
     screen = active ? (
       <Workout
         session={active}
-        onExit={(msg) => {
-          setToast(msg)
+        onExit={(msg, id) => {
+          if (id) setSummaryId(id)
+          else setToast(msg)
           setTab('today')
         }}
       />
@@ -68,8 +76,9 @@ export default function App() {
       <main className="scroller" ref={scroller}>
         {screen}
       </main>
-      <RestBar />
+      <RestBar onOpen={openRest} onTrain={tab === 'train' && !!active} />
       {toast && <div className="toast">{toast}</div>}
+      {summaryId && <Summary sessionId={summaryId} onClose={() => setSummaryId(null)} />}
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={'tab' + (tab === t.id ? ' on' : '')} onClick={() => setTab(t.id)}>

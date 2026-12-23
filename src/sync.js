@@ -3,7 +3,7 @@
 //
 // The local zustand store (localStorage) stays the source the UI reads from,
 // so the app works fully offline. State is split into small docs:
-//   meta        swaps, settings, custom foods, weights, activeId
+//   meta        swaps, settings, custom foods, meals, check-ins, daily logs, activeId
 //   s_{id}      one workout session
 //   f_{date}    one day's food entries
 // Each device remembers the hash of every doc as last seen on the server
@@ -54,7 +54,7 @@ if (import.meta.env.VITE_USE_EMULATOR) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
 }
 
-const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'water', 'sleep', 'waist', 'activeId']
+const SYNCED_KEYS = ['sessions', 'food', 'swaps', 'settings', 'customFoods', 'weights', 'activity', 'water', 'sleep', 'waist', 'meals', 'checkins', 'activeId']
 const DEFAULT_SETTINGS = { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500 }
 
 const stable = (v) => {
@@ -98,6 +98,8 @@ function buildChunks(s) {
       water: s.water,
       sleep: s.sleep,
       waist: s.waist,
+      meals: s.meals,
+      checkins: s.checkins,
       activeId: s.activeId ?? null,
     },
   }
@@ -127,6 +129,8 @@ function assemble(chunks) {
     water: meta.water || {},
     sleep: meta.sleep || {},
     waist: meta.waist || [],
+    meals: meta.meals || [],
+    checkins: meta.checkins || [],
     activeId,
   }
 }
@@ -144,6 +148,8 @@ function mergeChunk(id, local, remote) {
       water: { ...(remote.water || {}), ...(local.water || {}) },
       sleep: { ...(remote.sleep || {}), ...(local.sleep || {}) },
       waist: unionBy(remote.waist, local.waist, 'date').sort((a, b) => a.date.localeCompare(b.date)),
+      meals: unionBy(remote.meals, local.meals, 'id'),
+      checkins: unionBy(remote.checkins, local.checkins, 'week').sort((a, b) => a.week.localeCompare(b.week)),
       activeId: local.activeId ?? remote.activeId ?? null,
     }
   }

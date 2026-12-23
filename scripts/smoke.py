@@ -45,6 +45,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT / "3-after-set1.png")
 
     # mark set 2 as too easy (RIR 4+) to check calibration hint for set 3
+    page.get_by_role("button", name="Skip rest").click()
     page.locator(".chip", has_text="4+").first.click()
     page.get_by_role("button", name="Log set").first.click()
     page.wait_for_timeout(400)
@@ -68,6 +69,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT / "7-finish.png")
     page.get_by_role("button", name="Save workout").click()
     page.wait_for_timeout(300)
+    page.locator(".summary-screen").get_by_role("button", name="Done").click()
 
     page.get_by_role("button", name="Progress").click()
     page.wait_for_timeout(400)
@@ -99,11 +101,11 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Log set").first.click()
     page.wait_for_timeout(900)
     page.screenshot(path=OUT / "10-pair.png")
-    rest_visible = page.locator(".restbar").count()
-    print("rest bar after A1:", rest_visible)
+    rest = ".rest-panel, .rest-pill"
+    print("rest after A1 (expect 0):", page.locator(rest).count())
     page.get_by_role("button", name="Log set").first.click()
     page.wait_for_timeout(900)
-    print("rest bar after A2:", page.locator(".restbar").count())
+    print("rest after A2 (expect 1):", page.locator(rest).count())
     page.screenshot(path=OUT / "11-after-pair.png")
     b.close()
 

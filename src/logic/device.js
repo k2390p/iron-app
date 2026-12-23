@@ -33,6 +33,21 @@ export function beep(times = 3, freq = 880) {
   navigator.vibrate?.([200, 100, 200])
 }
 
+export function tick(freq = 660) {
+  if (!ctx) return
+  const t = ctx.currentTime + 0.01
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  osc.frequency.value = freq
+  osc.connect(gain)
+  gain.connect(ctx.destination)
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.exponentialRampToValueAtTime(0.35, t + 0.015)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09)
+  osc.start(t)
+  osc.stop(t + 0.1)
+}
+
 export function useWakeLock(active) {
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return

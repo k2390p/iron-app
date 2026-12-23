@@ -1,0 +1,66 @@
+import { Sheet, Icon } from './ui'
+
+export default function FormSheet({ name, guide, ex, onClose }) {
+  return (
+    <Sheet title={name} onClose={onClose}>
+      {!guide ? (
+        <p className="muted">No guide for this exercise yet. Stop each set with the reps-left target and keep the movement slow and controlled.</p>
+      ) : (
+        <div className="form-guide">
+          <div className="form-muscles">{guide.muscles}</div>
+          <div className="form-feel">
+            <span className="form-k">Feel it in</span> {guide.feel}
+          </div>
+          {(ex?.setup || ex?.note) && (
+            <div className="form-program">
+              {ex.setup && <div>{ex.setup}</div>}
+              {ex.note && <div>{ex.note}</div>}
+            </div>
+          )}
+
+          <div className="form-h">Setup</div>
+          <ol className="form-steps">
+            {guide.setup.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+
+          <div className="form-h">Key cues</div>
+          <ul className="form-list cues">
+            {guide.cues.map((c) => (
+              <li key={c}>
+                <span className="form-ico ok">{Icon.check}</span>
+                {c}
+              </li>
+            ))}
+          </ul>
+
+          <div className="form-h">Avoid</div>
+          <ul className="form-list">
+            {guide.mistakes.map((m) => (
+              <li key={m}>
+                <span className="form-ico bad">×</span>
+                {m}
+              </li>
+            ))}
+          </ul>
+
+          {guide.faq.length > 0 && (
+            <>
+              <div className="form-h">Questions</div>
+              {guide.faq.map((f, i) => (
+                <details key={f.q} className="form-faq" open={i === 0}>
+                  <summary>{f.q}</summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </>
+          )}
+
+          <div className="form-h">Breathing</div>
+          <p className="form-breathe">{guide.breathe}</p>
+        </div>
+      )}
+    </Sheet>
+  )
+}

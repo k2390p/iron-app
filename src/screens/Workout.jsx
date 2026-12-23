@@ -1,12 +1,41 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { dayById, SWAPS, EQUIP_LABEL } from '../data/program'
+import { formFor } from '../data/form'
 import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad, rampSets, roundLoad } from '../logic/progression'
+import { perSide } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
 import { Stepper, Sheet, Icon } from '../components/ui'
+import { RestPanel, useRestClock } from '../components/RestBar'
+import FormSheet from '../components/FormSheet'
 
 const RIR_CHIPS = [0, 1, 2, 3, 4]
+const ZERO_LEFT_BONUS = 30
+
+const rirText = (n) => (n === 4 ? '4+' : n)
+const setText = (ex, s) => `${ex.equip === 'bw' ? 'BW' : `${fmtLoad(ex, s.load)} kg`} × ${s.reps} · ${rirText(s.rir)} left`
+
+function Plates({ ex, load }) {
+  const p = perSide(ex, load)
+  if (!p) return null
+  if (p.side <= 0)
+    return <div className="plates muted small">{ex.equip === 'barbell' ? 'Empty bar (20 kg)' : 'No plates'}</div>
+  return (
+    <div className="plates">
+      <span className="plates-k">Per side</span>
+      <span className="plates-stack">
+        {p.plates.map((w, i) => (
+          <i key={i} className={'plate p' + String(w).replace('.', '_')} title={`${w} kg`} />
+        ))}
+      </span>
+      <span className="plates-txt tnum">
+        {p.plates.join(' + ')}
+        {p.rest > 0 ? ` (+${p.rest} kg short)` : ''}
+      </span>
+    </div>
+  )
+}
 
 function Elapsed({ since }) {
   const [now, setNow] = useState(Date.now())
@@ -17,26 +46,42 @@ function Elapsed({ since }) {
   return <span className="tnum">{fmtClock((now - since) / 1000)}</span>
 }
 
-function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onCancel }) {
+function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onCancel, lastSet, pace }) {
   const [load, setLoad] = useState(defaults.load)
   const [reps, setReps] = useState(defaults.reps)
   const [rir, setRir] = useState(defaults.rir)
   const bw = ex.equip === 'bw'
+  let nudge = null
+  if (pace) {
+    if (pace.setNo === 1 && pace.planned >= 3 && reps >= defaults.reps + 2 && rir <= 1)
+      nudge = `Well past the target with little left. Later sets will likely drop, so stop closer to ${defaults.reps} on set 1 next time.`
+    else if (rir === 0 && pace.setNo < pace.planned && ex.rest > 0)
+      nudge = `0 left before the last set: next rest gets +${ZERO_LEFT_BONUS} s.`
+  }
   return (
     <div className="editor">
       <div className="editor-label">
         <span>{label}</span>
         {hint && <span className="hint">{hint}</span>}
       </div>
+      {pace && (
+        <div className="editor-target tnum">
+          Target {defaults.reps} reps · stop with {rirText(defaults.rir)} left
+          {lastSet && <span className="muted"> · last time {setText(ex, lastSet)}</span>}
+        </div>
+      )}
       {!bw && (
-        <Stepper
-          value={load}
-          unit={EQUIP_LABEL[ex.equip]}
-          decimals
-          onDec={() => setLoad((v) => loadDown(ex, v))}
-          onInc={() => setLoad((v) => loadUp(ex, v))}
-          onSet={setLoad}
-        />
+        <>
+          <Stepper
+            value={load}
+            unit={EQUIP_LABEL[ex.equip]}
+            decimals
+            onDec={() => setLoad((v) => loadDown(ex, v))}
+            onInc={() => setLoad((v) => loadUp(ex, v))}
+            onSet={setLoad}
+          />
+          <Plates ex={ex} load={load} />
+        </>
       )}
       <Stepper
         value={reps}
@@ -53,6 +98,7 @@ function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onC
           </button>
         ))}
       </div>
+      {nudge && <div className="nudge">{nudge}</div>}
       <button className="btn-primary big" onClick={() => onSave({ load: bw ? 0 : load, reps, rir })}>
         {saveLabel}
       </button>
@@ -74,6 +120,17 @@ function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onC
   )
 }
 
+// While resting into this exercise, the rest panel stands in for the editor.
+function NextSet({ itemKey, restInfo, cue, onForm, children }) {
+  const { rest, done } = useRestClock()
+  const mine = rest && rest.key === itemKey
+  return (
+    <div data-rest-target={mine ? '' : undefined}>
+      {mine && !done ? <RestPanel next={restInfo} cue={cue} onForm={onForm} /> : children}
+    </div>
+  )
+}
+
 function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const { ex, key, name, plan, history, logged, planned } = item
   const logSet = useStore((s) => s.logSet)
@@ -86,6 +143,8 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const [extra, setExtra] = useState(false)
   const [swapOpen, setSwapOpen] = useState(false)
   const [customSwap, setCustomSwap] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const guide = formFor(ex, swaps)
   const cardRef = useRef(null)
   const mounted = useRef(false)
 
@@ -107,11 +166,20 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const toggleWarm = useStore((s) => s.toggleWarm)
   const ramp = logged.length === 0 ? rampSets(ex, defaults.load) : []
 
+  const nextNo = logged.length + 1
+  const lastFor = (n) => last?.sets.find((s) => s.setNo === n) || null
+  const restInfo = {
+    setLabel: nextNo > planned ? `Set ${nextNo} (extra)` : `Set ${nextNo} of ${planned}`,
+    target: ex.equip === 'bw' ? `${defaults.reps} reps` : `${fmtLoad(ex, defaults.load)} kg × ${defaults.reps}`,
+    stop: `Stop with ${rirText(defaults.rir)} left`,
+    last: lastFor(nextNo) ? `Last time: ${setText(ex, lastFor(nextNo))}` : null,
+  }
+
   const save = (vals) => {
     unlockAudio()
-    logSet({ key, exId: ex.id, name, setNo: logged.length + 1, ...vals })
+    logSet({ key, exId: ex.id, name, setNo: nextNo, ...vals })
     setExtra(false)
-    onLogged(item, logged.length + 1)
+    onLogged(item, nextNo, vals)
   }
 
   return (
@@ -155,6 +223,13 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
             </div>
           )}
           {ex.note && <div className="note">{ex.note}</div>}
+          {guide && (
+            <button className="cue-line" onClick={() => setFormOpen(true)}>
+              <span className="cue-k">Cue</span>
+              <span className="cue-txt">{guide.cues[0]}</span>
+              <span className="cue-more">Form ›</span>
+            </button>
+          )}
           {flagged && <div className="flag-note">Elbow flagged. Next time consider the cable / machine version.</div>}
           {ramp.length > 0 && (
             <div className="ramp">
@@ -203,28 +278,45 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
               )
             )}
             {showNew && !editingId && (
-              <SetEditor
-                key={`${key}-${logged.length}-${prev?.id || 'first'}-${plan.load}`}
-                ex={ex}
-                defaults={defaults}
-                hint={adj?.hint}
-                label={`Set ${logged.length + 1}${logged.length + 1 > planned ? ' (extra)' : ` of ${planned}`}`}
-                saveLabel="Log set"
-                onSave={save}
-                onCancel={extra ? () => setExtra(false) : null}
-              />
+              <NextSet
+                itemKey={key}
+                restInfo={restInfo}
+                cue={guide?.cues[nextNo % guide.cues.length]}
+                onForm={() => setFormOpen(true)}
+              >
+                <SetEditor
+                  key={`${key}-${logged.length}-${prev?.id || 'first'}-${plan.load}`}
+                  ex={ex}
+                  defaults={defaults}
+                  hint={adj?.hint}
+                  label={`Set ${nextNo}${nextNo > planned ? ' (extra)' : ` of ${planned}`}`}
+                  saveLabel="Log set"
+                  onSave={save}
+                  onCancel={extra ? () => setExtra(false) : null}
+                  lastSet={lastFor(nextNo)}
+                  pace={{ setNo: nextNo, planned }}
+                />
+              </NextSet>
             )}
-            {Array.from({ length: Math.max(0, planned - logged.length - 1) }).map((_, i) => (
-              <div key={i} className="set-row pending">
-                <span className="set-no">{logged.length + 2 + i}</span>
-                <span className="set-main">
-                  {ex.repMin}–{ex.repMax} reps
-                </span>
-              </div>
-            ))}
+            {Array.from({ length: Math.max(0, planned - logged.length - 1) }).map((_, i) => {
+              const n = logged.length + 2 + i
+              const l = lastFor(n)
+              return (
+                <div key={i} className="set-row pending">
+                  <span className="set-no">{n}</span>
+                  <span className="set-main">
+                    {ex.repMin}–{ex.repMax} reps
+                  </span>
+                  {l && <span className="set-last tnum">last {ex.equip === 'bw' ? '' : `${fmtLoad(ex, l.load)}×`}{l.reps}</span>}
+                </div>
+              )
+            })}
           </div>
 
           <div className="ex-actions">
+            <button className="pill" onClick={() => setFormOpen(true)}>
+              Form
+            </button>
             <button className="pill" onClick={() => setSwapOpen(true)}>
               Swap
             </button>
@@ -239,6 +331,8 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
           </div>
         </div>
       )}
+
+      {formOpen && <FormSheet name={name} guide={guide} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
 
       {swapOpen && (
         <Sheet title="Machine taken? Swap" onClose={() => setSwapOpen(false)}>
@@ -333,8 +427,8 @@ export default function Workout({ session, onExit }) {
   const current = items.find((it) => it.logged.length < it.planned)
   const openId = expandedId ?? current?.ex.id
 
-  const onLogged = (item, setNo) => {
-    const { ex, name } = item
+  const onLogged = (item, setNo, vals) => {
+    const { ex } = item
     const partner = ex.next && items.find((it) => it.ex.id === ex.next)
     const leader = items.find((it) => it.ex.next === ex.id)
     const thisDone = setNo >= item.planned
@@ -345,19 +439,24 @@ export default function Workout({ session, onExit }) {
       setExpandedId(partner.ex.id)
       return
     }
-    let nextLabel
+    let next = null
+    let nextNo = 1
     if (leader && leader.logged.length < leader.planned) {
       setExpandedId(leader.ex.id)
-      nextLabel = `Next: ${leader.ex.tag} ${leader.name}`
+      next = leader
+      nextNo = leader.logged.length + 1
     } else if (!thisDone) {
       setExpandedId(ex.id)
-      nextLabel = `Next: ${name} · set ${setNo + 1}`
+      next = item
+      nextNo = setNo + 1
     } else {
       setExpandedId(null)
-      const nxt = items.find((it) => it.ex.id !== ex.id && it.logged.length < it.planned)
-      nextLabel = nxt ? `Next: ${nxt.name}` : 'Last set done. Finish when ready.'
+      next = items.find((it) => it.ex.id !== ex.id && it.logged.length < it.planned) || null
+      nextNo = next ? next.logged.length + 1 : 1
     }
-    if (ex.rest > 0) startRest(ex.rest, nextLabel)
+    const bonus = vals?.rir === 0 && ex.rest > 0 ? ZERO_LEFT_BONUS : 0
+    const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : 'Last set done. Finish when ready.'
+    if (ex.rest > 0) startRest(ex.rest + bonus, label, { key: next?.key ?? null, bonus })
   }
 
   const totalSets = items.reduce((a, it) => a + it.planned, 0)
@@ -447,7 +546,7 @@ export default function Workout({ session, onExit }) {
             className="btn-primary big"
             onClick={() => {
               finishSession()
-              onExit(doneSets ? 'Workout saved' : null)
+              onExit(doneSets ? 'Workout saved' : null, doneSets ? session.id : null)
             }}
           >
             Save workout

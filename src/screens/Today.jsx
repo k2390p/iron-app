@@ -4,7 +4,9 @@ import { dayById } from '../data/program'
 import { todayStr, fmtDate, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
 import { todayPlan, returnFactor } from '../logic/schedule'
 import { streaks } from '../logic/stats'
-import { Ring, Stepper } from '../components/ui'
+import { parseHealth } from '../logic/health'
+import { checkinDue, weeklyReview } from '../logic/checkin'
+import { Ring, Stepper, Sheet } from '../components/ui'
 import { SyncPill } from '../components/Sync'
 
 export function DayPicker({ onPick, onClose }) {
@@ -122,14 +124,94 @@ function WaterCard({ today }) {
   )
 }
 
+function HealthSetup({ onClose }) {
+  return (
+    <Sheet title="Import from Apple Health" onClose={onClose}>
+      <p className="muted small">
+        A web app can't read Health directly, so a one-time Shortcut copies today's numbers and IRON pastes them. About 3 minutes
+        to set up.
+      </p>
+      <ol className="form-steps">
+        <li>
+          Open <b>Shortcuts</b> → <b>+</b>. Name it <b>IRON Health</b>.
+        </li>
+        <li>
+          Add <b>Find Health Samples</b>: Type <b>Steps</b>, Start Date <b>is today</b>, Group By <b>Day</b>.
+        </li>
+        <li>
+          Add <b>Calculate Statistics</b>: <b>Sum</b> of Health Samples.
+        </li>
+        <li>
+          Add another <b>Find Health Samples</b>: Type <b>Active Energy</b>, Start Date <b>is today</b>, Group By <b>Day</b>, then
+          another <b>Calculate Statistics</b>: <b>Sum</b>.
+        </li>
+        <li>
+          Add <b>Text</b> and type: <code>iron steps=</code>[first Statistics] <code>kcal=</code>[second Statistics]{' '}
+          <code>date=</code>[Current Date]. Tap Current Date → Date Format <b>Custom</b> → <code>yyyy-MM-dd</code>.
+        </li>
+        <li>
+          Add <b>Copy to Clipboard</b>. Run it once and allow Health access.
+        </li>
+        <li>
+          Then open IRON and tap <b>Paste from Health</b>.
+        </li>
+      </ol>
+      <p className="muted small">
+        Tip: put the shortcut on the Action Button, Back Tap (Settings → Accessibility → Touch → Back Tap) or a Home Screen
+        widget. Group By Day matters: it stops the Watch and iPhone steps being counted twice. You can also add{' '}
+        <code>sleep=</code> (hours) and <code>weight=</code> (kg) to the text.
+      </p>
+    </Sheet>
+  )
+}
+
 function ActivityCard({ today }) {
   const yesterday = addDays(today, -1)
   const [date, setDate] = useState(new Date().getHours() >= 18 ? today : yesterday)
   const saved = useStore((s) => s.activity[date])
   const logActivity = useStore((s) => s.logActivity)
+  const logSleep = useStore((s) => s.logSleep)
+  const logWeight = useStore((s) => s.logWeight)
   const [steps, setSteps] = useState('')
   const [kcal, setKcal] = useState('')
   const [justSaved, setJustSaved] = useState(false)
+  const [healthMsg, setHealthMsg] = useState(null)
+  const [setupOpen, setSetupOpen] = useState(false)
+  const [manual, setManual] = useState(null)
+
+  const applyHealth = (text) => {
+    const h = parseHealth(text)
+    if (!h) {
+      setHealthMsg('No Health numbers found. Run the IRON Health shortcut first, or paste the text below.')
+      setManual('')
+      return
+    }
+    const d = h.date && h.date <= today ? h.date : today
+    const patch = {}
+    if (h.steps != null) patch.steps = h.steps
+    if (h.kcal != null) patch.kcal = h.kcal
+    if (Object.keys(patch).length) logActivity(d, patch)
+    if (h.sleep != null) logSleep(today, { hours: h.sleep })
+    if (h.weight != null) logWeight(h.weight, today)
+    setDate(d === today ? today : d === yesterday ? yesterday : date)
+    const parts = [
+      h.steps != null && `${h.steps.toLocaleString()} steps`,
+      h.kcal != null && `${h.kcal} Move kcal`,
+      h.sleep != null && `${h.sleep} h sleep`,
+      h.weight != null && `${h.weight} kg`,
+    ].filter(Boolean)
+    setHealthMsg(`Imported ${parts.join(' · ')} for ${fmtDate(d, { day: 'numeric', month: 'short' })}.`)
+    setManual(null)
+  }
+
+  const pasteHealth = async () => {
+    try {
+      applyHealth(await navigator.clipboard.readText())
+    } catch {
+      setHealthMsg('Paste blocked. Paste the shortcut text below instead.')
+      setManual('')
+    }
+  }
 
   useEffect(() => {
     setSteps(saved?.steps != null ? String(saved.steps) : '')
@@ -172,10 +254,104 @@ function ActivityCard({ today }) {
           {justSaved ? 'Saved' : 'Save'}
         </button>
       </div>
+      <div className="health-row">
+        <button className="pill" onClick={pasteHealth}>
+          Paste from Health
+        </button>
+        <button className="link" onClick={() => setSetupOpen(true)}>
+          Set up shortcut
+        </button>
+      </div>
+      {healthMsg && <div className="muted small mt8">{healthMsg}</div>}
+      {manual != null && (
+        <div className="health-manual">
+          <input
+            className="text-input"
+            placeholder="iron steps=8123 kcal=540"
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+          />
+          <button className="btn-primary" disabled={!manual.trim()} onClick={() => applyHealth(manual)}>
+            Import
+          </button>
+        </div>
+      )}
       <div className="muted small mt8">
         One entry a day from the Fitness app covers lifts and walks. Don't eat these back. 1,900 kcal already includes training + 10k steps.
       </div>
+      {setupOpen && <HealthSetup onClose={() => setSetupOpen(false)} />}
     </div>
+  )
+}
+
+function CheckinSheet({ today, onClose }) {
+  const state = useStore()
+  const addCheckin = useStore((s) => s.addCheckin)
+  const r = weeklyReview(state, today)
+  const kcal = state.settings.kcalTarget
+  const record = (to) => {
+    addCheckin({ week: r.start, date: today, avg: r.avg, rate: r.rate, from: kcal, to })
+    onClose()
+  }
+  const fmt1 = (v, unit = '') => (v == null ? '–' : `${v.toFixed(1)}${unit}`)
+  const stats = [
+    ['Avg weight', r.avg != null ? `${r.avg.toFixed(1)} kg` : '–', r.rate != null ? `${r.rate >= 0 ? '−' : '+'}${Math.abs(r.rate).toFixed(2)} kg` : `${r.weighIns} weigh-ins`],
+    ['Workouts', `${r.workouts}`, 'of 6 planned'],
+    ['Protein days', `${r.proteinDays}/${r.days}`, `≥ ${state.settings.proteinTarget - 10} g`],
+    ['Avg calories', r.avgKcal != null ? Math.round(r.avgKcal).toLocaleString() : '–', `${r.loggedDays} days logged`],
+    ['Avg sleep', fmt1(r.sleep, ' h'), 'goal 7.5 h'],
+    ['Avg steps', r.steps != null ? Math.round(r.steps).toLocaleString() : '–', 'goal 10k'],
+  ]
+  if (r.waistNow != null)
+    stats.push(['Waist', `${r.waistNow} cm`, r.waistPrev != null ? `${(r.waistNow - r.waistPrev).toFixed(1)} cm` : 'first entry'])
+  return (
+    <Sheet title={`Week of ${fmtDate(r.start, { day: 'numeric', month: 'short' })}`} onClose={onClose}>
+      <div className="checkin-grid">
+        {stats.map(([k, v, sub]) => (
+          <div key={k}>
+            <div className="muted small">{k}</div>
+            <div className="ci-val tnum">{v}</div>
+            <div className="muted small tnum">{sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="ci-rec">
+        <div className="ci-rec-title">{r.rec.title}</div>
+        <div className="muted small">{r.rec.why}</div>
+      </div>
+      {r.rec.to !== kcal ? (
+        <>
+          <button className="btn-primary big" onClick={() => record(r.rec.to)}>
+            Apply {r.rec.to.toLocaleString()} kcal
+          </button>
+          <button className="btn-secondary" onClick={() => record(kcal)}>
+            Keep {kcal.toLocaleString()} kcal
+          </button>
+        </>
+      ) : (
+        <button className="btn-primary big" onClick={() => record(kcal)}>
+          Done
+        </button>
+      )}
+    </Sheet>
+  )
+}
+
+function CheckinCard({ today }) {
+  const state = useStore()
+  const [open, setOpen] = useState(false)
+  if (!checkinDue(state, today)) return null
+  return (
+    <>
+      <button className="card checkin-card" onClick={() => setOpen(true)}>
+        <div>
+          <div className="eyebrow green">Weekly check-in</div>
+          <div className="hero-title small">Review the week, adjust calories</div>
+        </div>
+        <span className="cue-more">Open ›</span>
+      </button>
+      {open && <CheckinSheet today={today} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
@@ -225,6 +401,7 @@ export default function Today({ onStart, go }) {
       </header>
 
       <StreakStrip today={today} go={go} />
+      <CheckinCard today={today} />
 
       {active ? (
         <div className="card hero train-hero">
