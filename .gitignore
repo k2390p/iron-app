@@ -2,3 +2,6 @@ node_modules
 dist
 shots
 .DS_Store
+.env.local
+dist-emu
+*-debug.log

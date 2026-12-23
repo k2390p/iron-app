@@ -4,6 +4,7 @@ import { dayById, DAYS } from '../data/program'
 import { e1rm } from '../logic/progression'
 import { fmtDate, fmtDuration, todayStr, addDays } from '../logic/dates'
 import { Sparkline } from '../components/ui'
+import { SyncCard } from '../components/Sync'
 import { avgWeight } from './Today'
 
 function WeightChart({ weights }) {
@@ -226,10 +227,9 @@ export default function Progress() {
       </div>
 
       <div className="section-title">Backup</div>
+      <SyncCard />
       <div className="card">
-        <p className="muted small">
-          Data lives on this phone only, inside the installed app. Export a backup weekly (Sunday check-in) to Files or iCloud Drive.
-        </p>
+        <p className="muted small">File backup: a JSON copy you can keep in Files or iCloud Drive.</p>
         <div className="two-col">
           <button className="btn-primary" onClick={doExport}>
             Export backup

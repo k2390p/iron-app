@@ -3,6 +3,7 @@ import { useStore, useActiveSession } from '../store'
 import { dayById } from '../data/program'
 import { todayStr, fmtDate, suggestedDayId, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
 import { Ring, Stepper } from '../components/ui'
+import { SyncPill } from '../components/Sync'
 
 export function DayPicker({ onPick, onClose }) {
   return (
@@ -58,7 +59,10 @@ export default function Today({ onStart, go }) {
       <header className="large-header">
         <div className="eyebrow">{fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         <h1>Today</h1>
-        <div className="phase-pill">{phase.label}</div>
+        <div className="header-pills">
+          <div className="phase-pill">{phase.label}</div>
+          <SyncPill />
+        </div>
       </header>
 
       {active ? (

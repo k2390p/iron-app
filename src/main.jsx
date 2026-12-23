@@ -16,3 +16,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 navigator.storage?.persist?.()
+
+import('./sync').catch(() => {
+  import('./syncState').then(({ useSync }) => useSync.setState({ status: 'error', error: 'Cloud sync failed to load' }))
+})
