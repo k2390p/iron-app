@@ -160,7 +160,11 @@ export const FORM = {
       'Heels lifting. Move your feet slightly more forward.',
     ],
     faq: [
-      { q: 'Why feet forward?', a: 'On a Smith the bar moves straight up and down. Feet slightly forward lets you sit back with your shins more upright, which is easier on knees and back.' },
+      {
+        q: 'Which way do I face on an angled Smith?',
+        a: 'Face so the bar travels down and slightly back, toward your heels, as you squat, like a hack squat. The tops of the rails lean the way you face. Test with the empty bar: if it drifts toward your toes on the way down, turn around. Then always face the same way so your weights compare session to session.',
+      },
+      { q: 'Why feet forward?', a: 'The bar is locked to the rails, so it can\u2019t move forward with you like a free bar. Feet a half step forward lets you sit down with your shins more upright, which is easier on knees and back.' },
       { q: 'Should my back be arched?', a: 'Neutral: chest up and the natural lower-back curve. Don\u2019t over-arch at the top and don\u2019t let it round at the bottom.' },
     ],
     breathe: BRACE,
