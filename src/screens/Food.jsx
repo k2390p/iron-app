@@ -1,11 +1,70 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { FOODS, isEggDay } from '../data/foods'
+import { FOODS, isEggDay, menuFor, menuStatus } from '../data/foods'
 import { todayStr, addDays, fmtDate } from '../logic/dates'
 import { fillGap } from '../logic/gap'
-import { Ring, Sheet } from '../components/ui'
+import { Ring, Sheet, Icon } from '../components/ui'
 
 const short = (name) => name.split(' · ')[0]
+
+function MenuCard({ date, entries, byId, onAdd, onRemove }) {
+  const menu = menuFor(date)
+  const status = menuStatus(menu, entries)
+  const sum = (ids) =>
+    ids.reduce((t, id) => ({ protein: t.protein + (byId[id]?.protein || 0), kcal: t.kcal + (byId[id]?.kcal || 0) }), { protein: 0, kcal: 0 })
+  const total = sum(menu.slots.flatMap((s) => s.items))
+  return (
+    <div className="card menu-card">
+      <div className="menu-head">
+        <div>
+          <div className="label">
+            {date === todayStr() ? "Today's menu" : 'Menu'} · {menu.label}
+          </div>
+          <div className="muted small tnum">
+            {total.protein} g protein · {total.kcal.toLocaleString()} kcal if you eat it all
+          </div>
+        </div>
+        <span className="muted small tnum">
+          {status.filter((s) => s.complete).length}/{status.length}
+        </span>
+      </div>
+      {status.map(({ slot, done, complete }) => {
+        const items = slot.items.map((id) => byId[id]).filter(Boolean)
+        const t = sum(slot.items)
+        return (
+          <div key={slot.id} className={'menu-slot' + (complete ? ' done' : '')}>
+            <button
+              className="menu-tick"
+              aria-label={complete ? `Remove ${slot.label}` : `Log ${slot.label}`}
+              onClick={() => (complete ? onRemove(slot.items) : onAdd(items.filter((_, i) => !done[i]), slot.label))}
+            >
+              {complete && Icon.check}
+            </button>
+            <div className="menu-body">
+              <div className="menu-slot-head">
+                <span>{slot.label}</span>
+                <span className="muted small tnum">
+                  <span className="cyan">{t.protein} g</span> · {t.kcal}
+                </span>
+              </div>
+              {items.map((it, i) => (
+                <button
+                  key={it.id + i}
+                  className={'menu-item' + (done[i] ? ' on' : '')}
+                  onClick={() => (done[i] ? onRemove([it.id]) : onAdd([it], it.name))}
+                >
+                  <span className="menu-item-name">{it.name}</span>
+                  <span className="menu-item-portion">{it.portion}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+      <p className="muted small">Tap a circle to log the whole slot, or one line for just that item. Tap again to remove it.</p>
+    </div>
+  )
+}
 
 function groupEntries(entries) {
   const map = new Map()
@@ -53,6 +112,7 @@ function MealEditor({ meal, items, byId, todayCounts, onSave, onDelete, onClose 
             <div>
               <div>{short(it.name)}</div>
               <div className="muted small tnum">
+                {it.portion ? `${it.portion} · ` : ''}
                 {it.protein} g · {it.kcal} kcal
               </div>
             </div>
@@ -136,6 +196,18 @@ export default function Food() {
     setTimeout(() => setFlash(null), 400)
   }
 
+  const portionOf = (g) => byId[g.itemId]?.portion || g.name.split(' · ').slice(1).join(' · ')
+
+  const removeLatest = (itemIds) => {
+    const newest = [...entries].sort((a, b) => b.ts - a.ts)
+    const ids = []
+    for (const id of itemIds) {
+      const e = newest.find((x) => x.itemId === id && !ids.includes(x.id))
+      if (e) ids.push(e.id)
+    }
+    if (ids.length) removeFoods(date, ids)
+  }
+
   const itemForGroup = (g) =>
     byId[g.itemId] || { id: g.itemId, name: g.name, protein: g.unit.protein / g.unit.qty, kcal: g.unit.kcal / g.unit.qty }
 
@@ -177,7 +249,13 @@ export default function Food() {
           <b className="pink">{kcalLeft.toLocaleString()}</b> kcal left
         </span>
       </div>
-      {!eggDay && <div className="banner">No eggs today. Use HP paneer 100 g or soya 50 g for the 25 g gap.</div>}
+      <MenuCard
+        date={date}
+        entries={entries}
+        byId={byId}
+        onAdd={(list, what) => list.length && addMany(list, `Added ${what}`)}
+        onRemove={removeLatest}
+      />
 
       {gap.length > 0 && (
         <>
@@ -253,6 +331,7 @@ export default function Food() {
             >
               {counts[f.id] ? <span className="count">{counts[f.id]}</span> : null}
               <div className="food-name">{f.name}</div>
+              {f.portion && <div className="food-portion">{f.portion}</div>}
               <div className="food-macros tnum">
                 <span className="cyan">{f.protein} g</span> · {f.kcal}
               </div>
@@ -277,6 +356,7 @@ export default function Food() {
               </div>
               <div className="muted small tnum">
                 {new Date(g.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                {portionOf(g) && ` · ${portionOf(g)}`}
               </div>
             </div>
             <div className="tnum food-row-macros">

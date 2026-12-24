@@ -53,7 +53,7 @@ with sync_playwright() as p:
 
     page.get_by_role("button", name="Food").click()
     page.wait_for_timeout(300)
-    for name in ["Whey scoop", "Whey scoop", "Amul blueberry shake", "Dal 1 katori"]:
+    for name in ["Whey", "Whey", "Amul blueberry shake", "Dal"]:
         page.locator(".food-tile", has_text=name).click()
     page.wait_for_timeout(500)
     page.screenshot(path=OUT / "5-food.png", full_page=False)

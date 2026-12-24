@@ -86,8 +86,8 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     page.locator(".section-title", has_text="Fill the gap").scroll_into_view_if_needed()
     page.screenshot(path=OUT / "f7-gap.png")
-    page.locator(".food-tile", has_text="Whey scoop").click()
-    page.locator(".food-tile", has_text="Whey scoop").click()
+    page.locator(".food-tile", has_text="Whey").click()
+    page.locator(".food-tile", has_text="Whey").click()
     page.wait_for_timeout(200)
     page.locator(".section-title", has_text="Logged").scroll_into_view_if_needed()
     page.screenshot(path=OUT / "f8-undo.png")
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     page.locator(".food-tile", has_text="New meal").click()
     page.wait_for_timeout(300)
     page.get_by_placeholder("Name (e.g. Usual dinner)").fill("Paneer dinner")
-    for name in ["Palak paneer", "Dal 1 katori", "Phulka", "Phulka", "Curd 1 bowl"]:
+    for name in ["Palak paneer", "Dal", "Phulka", "Phulka", "Curd"]:
         page.locator(".meal-item", has_text=name).get_by_role("button", name="+").click()
     page.screenshot(path=OUT / "f9-meal.png")
     page.get_by_role("button", name="Save meal").click()

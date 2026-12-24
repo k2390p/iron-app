@@ -10,7 +10,7 @@ const DATA_KEYS = [
 const foodEntry = (item, qty) => ({
   id: uid(),
   itemId: item.id,
-  name: item.name,
+  name: item.portion ? `${item.name} · ${item.portion}` : item.name,
   protein: +(item.protein * qty).toFixed(1),
   kcal: Math.round(item.kcal * qty),
   qty,

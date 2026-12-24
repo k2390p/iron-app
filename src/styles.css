@@ -291,6 +291,26 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 .food-tile.add { border: 1px dashed var(--line); background: transparent; }
 .food-name { font-size: 14px; font-weight: 600; line-height: 1.25; padding-right: 22px; }
 .food-macros { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.food-portion { font-size: 12px; color: #aeaeb2; line-height: 1.3; margin-top: 3px; }
+
+/* standing daily menu */
+.menu-card { display: flex; flex-direction: column; gap: 4px; }
+.menu-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.menu-slot { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.menu-tick {
+  flex: none; width: 30px; height: 30px; margin-top: 2px; border-radius: 15px; border: 2px solid #5a5a5e;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.menu-slot.done .menu-tick { background: var(--green); border-color: var(--green); color: #000; }
+.menu-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-slot-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; margin-bottom: 2px; }
+.menu-slot.done .menu-slot-head > span:first-child { color: var(--muted); }
+.menu-item { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 5px 8px; margin-left: -8px; border-radius: 10px; }
+.menu-item:active { background: var(--card2); }
+.menu-item-name { font-size: 15px; }
+.menu-item-portion { font-size: 12px; color: var(--muted); }
+.menu-item.on .menu-item-name { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(166, 255, 0, 0.7); }
+.menu-item.on .menu-item-name::before { content: '✓ '; color: var(--green); }
 .count { position: absolute; top: 8px; right: 8px; background: var(--green); color: #000; font-size: 12px; font-weight: 800; border-radius: 10px; min-width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
 .food-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
 .food-row:last-child { border-bottom: 0; }
