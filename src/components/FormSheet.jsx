@@ -1,14 +1,27 @@
+import { useState } from 'react'
 import { Sheet, Icon } from './ui'
 import FormDemo from './FormDemo'
+import FormPhoto from './FormPhoto'
 
-export default function FormSheet({ name, guide, demo, scale, targetRir, ex, plan, onClose }) {
+export default function FormSheet({ name, guide, demo, photo, scale, targetRir, ex, plan, onClose }) {
+  const [view, setView] = useState(photo ? 'photo' : 'demo')
   return (
     <Sheet title={name} onClose={onClose}>
       {!guide ? (
         <p className="muted">No guide for this exercise yet. Stop each set with the reps-left target and keep the movement slow and controlled.</p>
       ) : (
         <div className="form-guide">
-          {demo && <FormDemo demo={demo} />}
+          {photo && demo && (
+            <div className="form-view" role="tablist">
+              <button role="tab" aria-selected={view === 'photo'} className={view === 'photo' ? 'on' : ''} onClick={() => setView('photo')}>
+                Photo
+              </button>
+              <button role="tab" aria-selected={view === 'demo'} className={view === 'demo' ? 'on' : ''} onClick={() => setView('demo')}>
+                Movement
+              </button>
+            </div>
+          )}
+          {photo && view === 'photo' ? <FormPhoto photo={photo} /> : demo && <FormDemo demo={demo} />}
           <div className="form-muscles">{guide.muscles}</div>
           <div className="form-feel">
             <span className="form-k">Feel it in</span> {guide.feel}

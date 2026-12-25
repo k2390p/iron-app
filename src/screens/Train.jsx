@@ -6,6 +6,7 @@ import { todayPlan, returnFactor } from '../logic/schedule'
 import { exName, exercisePlan, fmtLoad, repsText, targetRir } from '../logic/progression'
 import { formFor, formKey, effortScale } from '../data/form'
 import { demoFor } from '../data/demos'
+import { photoFor } from '../data/photos'
 import FormSheet from '../components/FormSheet'
 
 const loadText = (ex, plan) => {
@@ -102,6 +103,7 @@ export default function Train({ onStart }) {
             name={exName(formEx, swaps)}
             guide={guide}
             demo={demoFor(key)}
+            photo={photoFor(key)}
             scale={guide ? effortScale(key) : null}
             targetRir={rir}
             plan={{ text: loadText(formEx, plan), rir, reason: plan.reason }}

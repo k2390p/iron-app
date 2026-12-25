@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { dayById, SWAPS, EQUIP_LABEL } from '../data/program'
 import { formFor, formKey, effortScale } from '../data/form'
 import { demoFor } from '../data/demos'
+import { photoFor } from '../data/photos'
 import { exercisePlan, repsText, targetRir, adjustAfterSet, exName, loadUp, loadDown, fmtLoad, rampSets } from '../logic/progression'
 import { perSide } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
@@ -398,7 +399,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
         </div>
       )}
 
-      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} scale={scale} targetRir={defaults.rir} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
+      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} photo={photoFor(formKey(ex, swaps))} scale={scale} targetRir={defaults.rir} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
 
       {swapOpen && (
         <Sheet title="Machine taken? Swap" onClose={() => setSwapOpen(false)}>
