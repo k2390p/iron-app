@@ -103,6 +103,22 @@ export function planFor(ex, history, swapped) {
     }
   }
 
+  // Dropped weight mid-session → the top set was too heavy. Start from the
+  // best set's strength instead of repeating the top weight.
+  const lastLoad = last.sets[last.sets.length - 1].load
+  if (ex.equip !== 'bw' && !ex.repsFirst && lastLoad < top) {
+    const target = ex.rirDefault
+    const best = Math.max(...last.sets.map((s) => e1rm(s.load, s.reps, Math.min(s.rir ?? target, 4))))
+    const ideal = best / (1 + (ex.repMin + target) / 30)
+    const load = roundLoad(ex, Math.min(Math.max(ideal, top * 0.85), top), 'down')
+    if (load < top)
+      return {
+        load,
+        reps: ex.repMin,
+        reason: `Last time you dropped from ${top} to ${lastLoad} kg. Start at ${load} kg and build reps.`,
+      }
+  }
+
   if (enoughSets && minReps >= ex.repMax) {
     return {
       load: loadUp(ex, top),
@@ -123,6 +139,28 @@ export function planFor(ex, history, swapped) {
     reps: target,
     reason: `Same weight. Beat last time: aim ${target}+ reps.`,
   }
+}
+
+// Reps are a floor, not a stop point: below the top of the range you keep
+// going until the reps-left target.
+export const repsText = (ex, reps) => (reps < ex.repMax ? `${reps}+` : `${reps}`)
+
+export const targetRir = (ex, plan, deload) => (plan.calibrate || deload ? 3 : ex.rirDefault)
+
+export function exercisePlan(ex, sessions, swaps, { deload, returning, excludeId } = {}) {
+  const key = exKey(ex, swaps)
+  const history = historyFor(sessions, key, excludeId)
+  let plan = planFor(ex, history, !!swaps[ex.id])
+  let planned = deload ? Math.ceil(ex.sets / 2) : ex.sets
+  if (returning && !deload && history.length) {
+    plan = {
+      ...plan,
+      load: roundLoad(ex, plan.load * returning.factor, 'down'),
+      reason: `Back after ${returning.gap} days: ${Math.round(returning.factor * 100)}% weight, one set fewer. Stop with 2–3 reps left.`,
+    }
+    planned = Math.max(2, planned - 1)
+  }
+  return { key, history, plan, planned }
 }
 
 // In-session autoregulation from the previous set.

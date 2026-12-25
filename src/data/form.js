@@ -617,6 +617,70 @@ const SWAP_GUIDE = {
   'Rope pushdown': 'rope-pushdown',
 }
 
+// How each movement shows you're running out: [first slow-down sign, what
+// breaks when there's nothing clean left].
+const PRESS = ['the dumbbells slow in the middle of the press', 'they wobble, drift apart or your butt lifts off the bench']
+const OVERHEAD = ['the press slows just above head height', 'your back arches off the pad']
+const LATERAL = ['your arms stop short of shoulder height', 'you swing your body or shrug']
+const PULLDOWN = ['the handle slows before it reaches your chest', 'you lean way back or jerk it down']
+const SQUAT = ['the bar slows halfway up', 'your chest drops forward or your knees cave in']
+const LEGPRESS = ['the sled slows in the middle of the push', 'your lower back lifts off the pad or your knees cave in']
+const CURL = ['the weight slows halfway up', 'your elbows swing forward or you lean back']
+const THRUST = ['you can\u2019t hold the squeeze at the top', 'your lower back arches instead of your hips locking out']
+
+const EFFORT = {
+  'incline-bb-press': ['the bar slows in the middle of the press', 'the bar stalls or your butt lifts off the bench'],
+  'cs-row': ['you can\u2019t hold the squeeze at the back for a second', 'your chest comes off the pad'],
+  'seated-db-press': OVERHEAD,
+  'pulldown-neutral': PULLDOWN,
+  'db-lateral': LATERAL,
+  'smith-squat': SQUAT,
+  'back-squat': [SQUAT[0], 'your hips shoot up before your chest, or your knees cave in'],
+  'leg-press': LEGPRESS,
+  'leg-press-high': LEGPRESS,
+  'leg-curl': ['you can\u2019t pause at the full curl', 'your hips lift or you jerk the weight'],
+  'leg-ext': ['you can\u2019t hold the top for a second', 'you kick the weight up or your hips lift'],
+  'calf-lp': ['you can\u2019t rise as high on your toes', 'you bounce out of the stretch or bend your knees'],
+  'cable-crunch': ['you can\u2019t curl down as far', 'your hips sit back instead of your spine rounding'],
+  'pulldown-wide': PULLDOWN,
+  'db-row': ['the dumbbell no longer reaches your hip', 'you twist your torso or yank it up'],
+  'db-row-chest': ['the dumbbells stop short of bench height', 'your chest lifts off the bench'],
+  'cable-row': ['the handle slows before it reaches your belly', 'you rock back to finish'],
+  'rev-pec-deck': ['your arms stop short of straight out to the sides', 'you shrug or your chest leaves the pad'],
+  'incline-db-curl': [CURL[0], 'your elbows swing forward or your shoulders roll'],
+  'hammer-curl': CURL,
+  'flat-db-press': PRESS,
+  'incline-db-press': PRESS,
+  'machine-press': OVERHEAD,
+  'leanaway-lateral': LATERAL,
+  'seated-lateral': LATERAL,
+  'pec-deck': ['the handles no longer meet in front', 'your shoulders roll forward off the pad'],
+  'cable-fly-mid': ['your hands stop short of meeting', 'your elbows bend to press it instead of hugging'],
+  'cable-fly': ['your hands stop short of chin height', 'your elbows bend or you lean back'],
+  'rope-pushdown': ['you can\u2019t fully straighten your arms', 'your elbows drift forward or you lean over the rope'],
+  'oh-ext': ['you can\u2019t fully straighten your arms overhead', 'your elbows flare out or drop'],
+  rdl: ['the bar slows on the way up from the bottom', 'your lower back starts to round'],
+  'hip-thrust': THRUST,
+  'hip-thrust-bb': THRUST,
+  'seated-calf': ['you can\u2019t rise as high', 'you bounce out of the bottom'],
+  'knee-raise': ['your knees stop short of hip height', 'you swing your legs'],
+  'cable-curl': CURL,
+  'assisted-pullup': ['you slow before your chin reaches the bar', 'you kick, or your chin no longer clears the bar'],
+}
+
+// What each "reps left" answer looks like on this exercise. 3 = the first
+// clearly slower rep: speed loss is the most reliable sign you can feel.
+export function effortScale(key) {
+  const [tell, fail] = EFFORT[key] || ['the reps clearly slow down', 'your form breaks']
+  return {
+    4: 'Reps still quick and smooth. You could do several more.',
+    3: `The first rep where ${tell}.`,
+    2: 'Clearly slow now, form still clean. You\u2019d get 2 more, not 3.',
+    1: 'Grinding. One more clean rep, and you\u2019re not sure about it.',
+    0: `Nothing clean left: the next rep would fail, or only happen if ${fail}.`,
+  }
+}
+
 export function formKey(ex, swaps = {}) {
   const swapped = swaps[ex.id]
   return swapped ? SWAP_GUIDE[swapped] : ALIAS[ex.id] || ex.id

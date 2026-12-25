@@ -1,7 +1,7 @@
 import { Sheet, Icon } from './ui'
 import FormDemo from './FormDemo'
 
-export default function FormSheet({ name, guide, demo, ex, onClose }) {
+export default function FormSheet({ name, guide, demo, scale, targetRir, ex, plan, onClose }) {
   return (
     <Sheet title={name} onClose={onClose}>
       {!guide ? (
@@ -13,10 +13,16 @@ export default function FormSheet({ name, guide, demo, ex, onClose }) {
           <div className="form-feel">
             <span className="form-k">Feel it in</span> {guide.feel}
           </div>
-          {(ex?.setup || ex?.note) && (
+          {(plan || ex?.setup || ex?.note) && (
             <div className="form-program">
-              {ex.setup && <div>{ex.setup}</div>}
-              {ex.note && <div>{ex.note}</div>}
+              {plan && (
+                <div className="form-plan">
+                  <b className="tnum">{plan.text}</b> · stop with {plan.rir === 4 ? '4+' : plan.rir} left
+                  <div className="muted small">{plan.reason}</div>
+                </div>
+              )}
+              {ex?.setup && <div>{ex.setup}</div>}
+              {ex?.note && <div>{ex.note}</div>}
             </div>
           )}
 
@@ -56,6 +62,29 @@ export default function FormSheet({ name, guide, demo, ex, onClose }) {
                   <p>{f.a}</p>
                 </details>
               ))}
+            </>
+          )}
+
+          {scale && (
+            <>
+              <div className="form-h">Judging reps left</div>
+              <ul className="effort-scale">
+                {[4, 3, 2, 1, 0].map((n) => (
+                  <li key={n} className={n === targetRir ? 'on' : ''}>
+                    <span className="effort-n tnum">{n === 4 ? '4+' : n}</span>
+                    <span>{scale[n]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small effort-tip">
+                Most people guess fewer reps left than they really have, by about one rep on average and more on high-rep
+                sets. If you’re unsure, do one more.
+              </p>
+              <p className="muted small effort-tip">
+                To calibrate: once a week, on the last set of a machine or cable exercise, keep going until no clean rep
+                is left, and notice how many came after the point you’d have called 2 left. Never on squats or
+                free-weight presses.
+              </p>
             </>
           )}
 

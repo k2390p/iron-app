@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { dayById, SWAPS, EQUIP_LABEL } from '../data/program'
-import { formFor, formKey } from '../data/form'
+import { formFor, formKey, effortScale } from '../data/form'
 import { demoFor } from '../data/demos'
-import { historyFor, planFor, adjustAfterSet, exKey, exName, loadUp, loadDown, fmtLoad, rampSets, roundLoad } from '../logic/progression'
+import { exercisePlan, repsText, targetRir, adjustAfterSet, exName, loadUp, loadDown, fmtLoad, rampSets } from '../logic/progression'
 import { perSide } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
@@ -23,7 +23,7 @@ const rirText = (n) => (n === 4 ? '4+' : n)
 function targetFor(item, prev, session) {
   const { ex, plan } = item
   const adj = prev ? adjustAfterSet(ex, prev, plan) : null
-  const rir = plan.calibrate || session.deload ? 3 : ex.rirDefault
+  const rir = targetRir(ex, plan, session.deload)
   return adj ? { load: adj.load, reps: adj.reps, rir, adj } : { load: plan.load, reps: plan.reps, rir, adj: null }
 }
 
@@ -35,7 +35,7 @@ function spokenTarget(item, setNo, t, withName) {
   const kg = ex.equip === 'bw' ? null : `${spokenKg(t.load)} kilos${ex.equip === 'db' ? ' each' : ''}`
   const lead = withName ? `${name}. ` : ''
   return {
-    next: `${lead}Set ${setNo}: ${kg ? `${kg}, ` : ''}${t.reps} reps${perArm}. Stop with ${t.rir === 4 ? '4 or more' : t.rir} left.`,
+    next: `${lead}Set ${setNo}: ${kg ? `${kg}, ` : ''}${t.reps < ex.repMax ? `${t.reps} or more` : t.reps} reps${perArm}. Stop with ${t.rir === 4 ? '4 or more' : t.rir} left.`,
     short: `${lead}${kg ? `${kg} for ${t.reps}` : `${t.reps} reps`}${perArm}.`,
   }
 }
@@ -109,7 +109,7 @@ function Elapsed({ since }) {
   return <span className="tnum">{fmtClock((now - since) / 1000)}</span>
 }
 
-function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onCancel, lastSet, pace }) {
+function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onCancel, lastSet, pace, scale }) {
   const [load, setLoad] = useState(defaults.load)
   const [reps, setReps] = useState(defaults.reps)
   const [rir, setRir] = useState(defaults.rir)
@@ -129,7 +129,7 @@ function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onC
       </div>
       {pace && (
         <div className="editor-target tnum">
-          Target {defaults.reps} reps · stop with {rirText(defaults.rir)} left
+          Target {repsText(ex, defaults.reps)} reps · stop with {rirText(defaults.rir)} left
           {lastSet && <span className="muted"> · last time {setText(ex, lastSet)}</span>}
         </div>
       )}
@@ -161,6 +161,11 @@ function SetEditor({ ex, defaults, hint, label, saveLabel, onSave, onDelete, onC
           </button>
         ))}
       </div>
+      {scale && (
+        <div className="rir-help">
+          <b>{rirText(rir)} left</b> on this exercise: {scale[rir]}
+        </div>
+      )}
       {nudge && <div className="nudge">{nudge}</div>}
       <button className="btn-primary big" onClick={() => onSave({ load: bw ? 0 : load, reps, rir })}>
         {saveLabel}
@@ -208,6 +213,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const [customSwap, setCustomSwap] = useState('')
   const [formOpen, setFormOpen] = useState(false)
   const guide = formFor(ex, swaps)
+  const scale = guide ? effortScale(formKey(ex, swaps)) : null
   const cardRef = useRef(null)
   const mounted = useRef(false)
 
@@ -229,7 +235,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const lastFor = (n) => last?.sets.find((s) => s.setNo === n) || null
   const restInfo = {
     setLabel: nextNo > planned ? `Set ${nextNo} (extra)` : `Set ${nextNo} of ${planned}`,
-    target: ex.equip === 'bw' ? `${defaults.reps} reps` : `${fmtLoad(ex, defaults.load)} kg × ${defaults.reps}`,
+    target: ex.equip === 'bw' ? `${repsText(ex, defaults.reps)} reps` : `${fmtLoad(ex, defaults.load)} kg × ${repsText(ex, defaults.reps)}`,
     stop: `Stop with ${rirText(defaults.rir)} left`,
     last: lastFor(nextNo) ? `Last time: ${setText(ex, lastFor(nextNo))}` : null,
   }
@@ -270,7 +276,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
             <span>RIR {session.deload ? '3' : ex.rir}</span>
             {ex.equip !== 'bw' && (
               <span>
-                Target {fmtLoad(ex, plan.load)} × {plan.reps}
+                Target {fmtLoad(ex, plan.load)} × {repsText(ex, plan.reps)}
               </span>
             )}
           </div>
@@ -354,6 +360,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
                   onCancel={extra ? () => setExtra(false) : null}
                   lastSet={lastFor(nextNo)}
                   pace={{ setNo: nextNo, planned }}
+                  scale={scale}
                 />
               </NextSet>
             )}
@@ -391,7 +398,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
         </div>
       )}
 
-      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
+      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} scale={scale} targetRir={defaults.rir} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
 
       {swapOpen && (
         <Sheet title="Machine taken? Swap" onClose={() => setSwapOpen(false)}>
@@ -466,19 +473,11 @@ export default function Workout({ session, onExit }) {
   const items = useMemo(
     () =>
       day.exercises.map((ex) => {
-        const key = exKey(ex, swaps)
-        const history = historyFor(sessions, key, session.id)
-        let plan = planFor(ex, history, !!swaps[ex.id])
-        let planned = session.deload ? Math.ceil(ex.sets / 2) : ex.sets
-        const back = session.returning
-        if (back && !session.deload && history.length) {
-          plan = {
-            ...plan,
-            load: roundLoad(ex, plan.load * back.factor, 'down'),
-            reason: `Back after ${back.gap} days: ${Math.round(back.factor * 100)}% weight, one set fewer. Stop with 2–3 reps left.`,
-          }
-          planned = Math.max(2, planned - 1)
-        }
+        const { key, history, plan, planned } = exercisePlan(ex, sessions, swaps, {
+          deload: session.deload,
+          returning: session.returning,
+          excludeId: session.id,
+        })
         return {
           ex,
           key,

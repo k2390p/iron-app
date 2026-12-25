@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { DAYS, FINISHER } from '../data/program'
-import { todayStr, fmtClock, fmtDate } from '../logic/dates'
-import { todayPlan } from '../logic/schedule'
-import { exName } from '../logic/progression'
+import { todayStr, fmtClock, fmtDate, phaseFor } from '../logic/dates'
+import { todayPlan, returnFactor } from '../logic/schedule'
+import { exName, exercisePlan, fmtLoad, repsText, targetRir } from '../logic/progression'
+import { formFor, formKey, effortScale } from '../data/form'
+import { demoFor } from '../data/demos'
+import FormSheet from '../components/FormSheet'
+
+const loadText = (ex, plan) => {
+  if (ex.equip === 'bw') return `${repsText(ex, plan.reps)} reps`
+  if (!plan.load) return `pick a weight × ${plan.reps}`
+  return `${fmtLoad(ex, plan.load)} kg${ex.equip === 'db' ? ' each' : ''} × ${repsText(ex, plan.reps)}`
+}
 
 export default function Train({ onStart }) {
   const today = todayStr()
@@ -12,6 +21,9 @@ export default function Train({ onStart }) {
   const suggested = plan.dayId || plan.catchUp
   const swaps = useStore((s) => s.swaps)
   const [open, setOpen] = useState(suggested || 'd1')
+  const [formEx, setFormEx] = useState(null)
+  const opts = { deload: phaseFor(today).deload, returning: returnFactor(today, sessions) }
+  const planOf = (e) => exercisePlan(e, sessions, swaps, opts).plan
 
   const lastDone = (dayId) =>
     sessions
@@ -44,20 +56,22 @@ export default function Train({ onStart }) {
             {isOpen && (
               <div className="day-body">
                 {d.exercises.map((e) => (
-                  <div key={e.id} className="plan-row">
+                  <button key={e.id} className="plan-row tappable" onClick={() => setFormEx(e)}>
                     <div>
                       <div className="plan-name">
                         {e.tag ? `${e.tag} · ` : ''}
                         {exName(e, swaps)}
                       </div>
+                      <div className="small tnum plan-load">{loadText(e, planOf(e))}</div>
                       <div className="muted small">
                         {e.setup ? `${e.setup} · ` : ''}rest {e.rest ? fmtClock(e.rest) : '→ partner'} · RIR {e.rir}
                       </div>
                     </div>
                     <div className="plan-sets tnum">
                       {e.sets}×{e.repMin}–{e.repMax}
+                      {formFor(e, swaps) && <div className="plan-form">Form ›</div>}
                     </div>
-                  </div>
+                  </button>
                 ))}
                 {d.finisher && (
                   <div className="plan-row">
@@ -78,10 +92,28 @@ export default function Train({ onStart }) {
           </div>
         )
       })}
+      {formEx && (() => {
+        const plan = planOf(formEx)
+        const key = formKey(formEx, swaps)
+        const guide = formFor(formEx, swaps)
+        const rir = targetRir(formEx, plan, opts.deload)
+        return (
+          <FormSheet
+            name={exName(formEx, swaps)}
+            guide={guide}
+            demo={demoFor(key)}
+            scale={guide ? effortScale(key) : null}
+            targetRir={rir}
+            plan={{ text: loadText(formEx, plan), rir, reason: plan.reason }}
+            ex={swaps[formEx.id] ? null : formEx}
+            onClose={() => setFormEx(null)}
+          />
+        )
+      })()}
       <div className="card rules">
         <div className="label">Rules that matter</div>
         <ul>
-          <li>Hit the top of the rep range on every set → the app adds weight next time.</li>
+          <li>Reps like "8+" are a minimum: keep going until you reach the reps-left target. Hit the top of the range on every set → the app adds weight next time.</li>
           <li>"Reps left" (RIR): how many more clean reps you could have done.</li>
           <li>Machine taken → Swap inside the exercise. Weights are tracked per swap.</li>
           <li>Cold above the neck → train light. Fever or chest → rest.</li>
