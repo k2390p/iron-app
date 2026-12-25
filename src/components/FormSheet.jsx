@@ -1,12 +1,14 @@
 import { Sheet, Icon } from './ui'
+import FormDemo from './FormDemo'
 
-export default function FormSheet({ name, guide, ex, onClose }) {
+export default function FormSheet({ name, guide, demo, ex, onClose }) {
   return (
     <Sheet title={name} onClose={onClose}>
       {!guide ? (
         <p className="muted">No guide for this exercise yet. Stop each set with the reps-left target and keep the movement slow and controlled.</p>
       ) : (
         <div className="form-guide">
+          {demo && <FormDemo demo={demo} />}
           <div className="form-muscles">{guide.muscles}</div>
           <div className="form-feel">
             <span className="form-k">Feel it in</span> {guide.feel}

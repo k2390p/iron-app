@@ -141,30 +141,34 @@ export const FORM = {
 
   'smith-squat': {
     muscles: 'Quads, glutes',
-    feel: 'Front of the thighs and glutes.',
+    feel: 'Mostly the front of the thighs, glutes second.',
     setup: [
+      'Stand so the tops of the rails lean back, behind you. The bar then travels down and slightly toward your toes. On the Cult machine: back to the plate-storage pegs.',
       'Bar on your upper traps, not your neck. Hands just outside shoulders.',
-      'Feet shoulder-width, a half step in front of the bar, toes slightly out.',
-      'Set the safety stops just below your lowest position.',
-      'Unrack by twisting the bar, then brace before the first rep.',
+      'Feet shoulder-width, under the bar or a few cm in front of it, toes slightly out.',
+      'Set the safety stops just below your lowest position. Unrack by twisting the bar, then brace.',
     ],
     cues: [
-      'Brace: big breath into the belly, then sit down between your heels',
-      'Knees track over your toes',
+      'Brace, then sit straight down: knees travel forward over your toes',
+      'Torso stays fairly upright; lean back into the bar a little',
       'Hip crease just below the knee, as long as your lower back stays neutral',
-      'Drive up through the whole foot',
+      'Drive up through the whole foot, heels down',
     ],
     mistakes: [
+      'Facing the wrong way for the day: bar drifting toward your heels turns it into a glute squat.',
       'Lower back rounding at the bottom ("butt wink"). Only go as deep as you stay neutral.',
       'Knees caving in on the way up.',
-      'Heels lifting. Move your feet slightly more forward.',
+      'Heels lifting. Move your feet a little further forward.',
     ],
     faq: [
       {
         q: 'Which way do I face on an angled Smith?',
-        a: 'Face so the bar travels down and slightly back, toward your heels, as you squat, like a hack squat. The tops of the rails lean the way you face. Test with the empty bar: if it drifts toward your toes on the way down, turn around. Then always face the same way so your weights compare session to session.',
+        a: 'It depends on what you want to train. With the tops of the rails leaning back behind you, the bar travels down and toward your toes, your knees bend more and the quads do most of the work. Turned around, the bar travels down and back toward your heels, your hips push back and the glutes take over. Day 2 is the quad day, so use the first way. Test with the empty bar: it should drift slightly toward your toes on the way down. Always face the same way so your weights compare.',
       },
-      { q: 'Why feet forward?', a: 'The bar is locked to the rails, so it can\u2019t move forward with you like a free bar. Feet a half step forward lets you sit down with your shins more upright, which is easier on knees and back.' },
+      {
+        q: 'Where do my feet go?',
+        a: 'Under the bar to a few cm in front, so your heels stay down at the bottom. Feet further in front shift work toward the glutes and hamstrings, closer in toward the quads. Studies disagree on the exact split, so pick the spot where you feel your thighs working with heels flat, and use it every week.',
+      },
       { q: 'Should my back be arched?', a: 'Neutral: chest up and the natural lower-back curve. Don\u2019t over-arch at the top and don\u2019t let it round at the bottom.' },
     ],
     breathe: BRACE,
@@ -250,7 +254,12 @@ export const FORM = {
       'Point toes toward your shins for a stronger curl',
     ],
     mistakes: ['Hips rising to cheat the last reps.', 'Letting the weight drop on the way down.'],
-    faq: [],
+    faq: [
+      {
+        q: 'Seated or lying?',
+        a: 'Seated if the gym has one. Sitting puts the hamstrings on a stretch, and a 2021 study found seated curls built noticeably more hamstring muscle than lying curls over 12 weeks.',
+      },
+    ],
     breathe: 'Breathe out as you curl, in as you lower.',
   },
 
@@ -374,7 +383,7 @@ export const FORM = {
   },
 
   'hammer-curl': {
-    muscles: 'Biceps, forearms',
+    muscles: 'Brachialis, brachioradialis (forearm), biceps',
     feel: 'Front of the upper arm and the top of the forearm.',
     setup: ['Stand tall, dumbbells at your sides, palms facing each other.'],
     cues: ['Elbows pinned to your sides', 'Curl to the shoulder, lower slowly', 'No body swing'],
@@ -491,7 +500,10 @@ export const FORM = {
     setup: ['Rope on a low or mid pulley. Face away from the stack.', 'Staggered stance, lean forward, rope behind your head.'],
     cues: ['Elbows point forward, close to your head', 'Extend to full lockout', 'Deep stretch behind the head'],
     mistakes: ['Elbows flaring wide.', 'Arching the lower back.'],
-    faq: [{ q: 'Elbow aches', a: 'Stop and do 2 more sets of rope pushdowns instead. Tap the Elbow flag so the app remembers.' }],
+    faq: [
+      { q: 'Why overhead and not just pushdowns?', a: 'With the arms overhead the long head of the triceps is stretched. A 2023 study found overhead extensions grew the triceps about 1.4× more than pushdowns over 12 weeks.' },
+      { q: 'Elbow aches', a: 'Stop and do 2 more sets of rope pushdowns instead. Tap the Elbow flag so the app remembers.' },
+    ],
     breathe: 'Breathe out as you extend.',
   },
 
@@ -553,8 +565,8 @@ export const FORM = {
   },
 
   'knee-raise': {
-    muscles: 'Lower abs, hip flexors',
-    feel: 'Lower abs.',
+    muscles: 'Abs (rectus abdominis), hip flexors',
+    feel: 'Low in the abs. Curling the pelvis up is what makes the abs work; just lifting the knees is mostly hip flexors.',
     setup: ['Back against the pad, forearms on the arm rests.', 'Legs hanging straight down.'],
     cues: ['Curl your pelvis up as the knees come to your chest', 'No swinging', 'Lower slowly'],
     mistakes: ['Swinging the legs up with momentum.', 'Only lifting the knees to hip height.'],
@@ -605,8 +617,11 @@ const SWAP_GUIDE = {
   'Rope pushdown': 'rope-pushdown',
 }
 
-export function formFor(ex, swaps = {}) {
+export function formKey(ex, swaps = {}) {
   const swapped = swaps[ex.id]
-  if (swapped) return FORM[SWAP_GUIDE[swapped]] || null
-  return FORM[ALIAS[ex.id] || ex.id] || null
+  return swapped ? SWAP_GUIDE[swapped] : ALIAS[ex.id] || ex.id
+}
+
+export function formFor(ex, swaps = {}) {
+  return FORM[formKey(ex, swaps)] || null
 }

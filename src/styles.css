@@ -399,6 +399,34 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 
 /* form guide */
 .form-guide { padding-bottom: 8px; }
+.demo { margin-bottom: 14px; }
+.demo-variants { display: flex; gap: 6px; margin-bottom: 8px; }
+.demo-variants button { flex: 1; padding: 8px 6px; border-radius: 10px; background: var(--card2); color: var(--muted); font-size: 13px; font-weight: 700; }
+.demo-variants button.on { background: rgba(166, 255, 0, 0.14); color: var(--green); }
+.demo-stage { position: relative; display: block; width: 100%; padding: 0; border-radius: 16px; background: #15161a; overflow: hidden; }
+.demo-stage svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.demo-play { position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.14); font-size: 12px; }
+.demo-key { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.demo-swatch { width: 14px; height: 4px; border-radius: 2px; background: var(--orange); }
+.demo .body { stroke: #ececec; stroke-linecap: round; }
+.demo .body-far { stroke: #6e6e73; stroke-linecap: round; }
+.demo .head { fill: #ececec; }
+.demo .hl { stroke: var(--orange); stroke-linecap: round; }
+.demo .hl-dot { fill: var(--orange); }
+.demo .equip { stroke: #474b57; fill: #474b57; stroke-linecap: round; }
+.demo .equip-solid { stroke: #5a5f6d; fill: #5a5f6d; stroke-linecap: round; }
+.demo .rail { stroke: #8a92a6; stroke-linecap: round; }
+.demo .floor { stroke: #2c2c2e; }
+.demo .guide { stroke: #8e8e93; stroke-dasharray: 3 3; }
+.demo .plate { fill: #3a3f4b; stroke: #9aa3b5; stroke-width: 2; }
+.demo .plate-hub { fill: #9aa3b5; }
+.demo .db-bar { stroke: #9aa3b5; stroke-linecap: round; }
+.demo .handle { fill: #ffd60a; }
+.demo .cable { stroke: #a1a1a6; }
+.demo .lever { stroke: #5a5f6d; stroke-linecap: round; }
+.demo .arrow { stroke: var(--cyan); }
+.demo .arrow-head { fill: var(--cyan); }
+.demo text { fill: #c7c7cc; font-size: 9px; font-weight: 600; }
 .form-muscles { display: inline-block; padding: 4px 10px; border-radius: 99px; background: rgba(166, 255, 0, 0.12); color: var(--green); font-size: 13px; font-weight: 700; }
 .form-feel { margin: 10px 0 4px; font-size: 15px; line-height: 1.4; }
 .form-k { color: var(--muted); font-weight: 600; margin-right: 4px; }

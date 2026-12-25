@@ -45,7 +45,7 @@ export const DAYS = [
     ],
     exercises: [
       ex('smith-squat', 'Smith machine squat', 4, 6, 10, 180, '2', 2, 40, 'plates',
-        { setup: 'Feet slightly forward', note: 'Hip crease below knee. Swap to barbell back squat once the bar test is comfortable', ramp: 'heavy' }),
+        { setup: 'Bar travels toward your toes · feet under the bar', note: 'Hip crease below knee. Swap to barbell back squat once the bar test is comfortable', ramp: 'heavy' }),
       ex('leg-press', 'Leg press', 3, 10, 15, 120, '1–2', 2, 100, 'plates', { note: "Don't lock knees" }),
       ex('leg-curl', 'Leg curl', 3, 10, 12, 90, '1', 1, 30, 'machine', { note: '2 s lowering' }),
       ex('leg-ext', 'Leg extension', 3, 12, 15, 60, '0–1', 1, 30, 'machine', { note: '1 s squeeze at top' }),
