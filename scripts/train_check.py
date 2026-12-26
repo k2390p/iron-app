@@ -33,7 +33,7 @@ with sync_playwright() as p:
     page.locator(".plan-row", has_text="Smith").click()
     page.wait_for_timeout(500)
     assert page.locator(".form-plan").count() == 1
-    assert page.locator(".demo").count() == 1
+    assert page.locator("[data-photo], .demo").count() == 1
     print("sheet plan:", page.locator(".form-plan").inner_text().replace("\n", " | "))
     page.locator(".effort-scale").scroll_into_view_if_needed()
     page.screenshot(path=OUT / "t2-train-sheet-effort.png")

@@ -29,14 +29,16 @@ function MenuCard({ date, entries, byId, onAdd, onRemove }) {
         </span>
       </div>
       {status.map(({ slot, done, complete }) => {
-        const items = slot.items.map((id) => byId[id]).filter(Boolean)
+        const items = slot.items.map((id, i) => byId[id] && { ...byId[id], slot: slot.id, entry: done[i] }).filter(Boolean)
         const t = sum(slot.items)
         return (
           <div key={slot.id} className={'menu-slot' + (complete ? ' done' : '')}>
             <button
               className="menu-tick"
               aria-label={complete ? `Remove ${slot.label}` : `Log ${slot.label}`}
-              onClick={() => (complete ? onRemove(slot.items) : onAdd(items.filter((_, i) => !done[i]), slot.label))}
+              onClick={() =>
+                complete ? onRemove([...new Set(done)]) : onAdd(items.filter((it) => !it.entry), slot.label)
+              }
             >
               {complete && Icon.check}
             </button>
@@ -50,8 +52,8 @@ function MenuCard({ date, entries, byId, onAdd, onRemove }) {
               {items.map((it, i) => (
                 <button
                   key={it.id + i}
-                  className={'menu-item' + (done[i] ? ' on' : '')}
-                  onClick={() => (done[i] ? onRemove([it.id]) : onAdd([it], it.name))}
+                  className={'menu-item' + (it.entry ? ' on' : '')}
+                  onClick={() => (it.entry ? onRemove([it.entry]) : onAdd([it], it.name))}
                 >
                   <span className="menu-item-name">{it.name}</span>
                   <span className="menu-item-portion">{it.portion}</span>
@@ -198,16 +200,6 @@ export default function Food() {
 
   const portionOf = (g) => byId[g.itemId]?.portion || g.name.split(' · ').slice(1).join(' · ')
 
-  const removeLatest = (itemIds) => {
-    const newest = [...entries].sort((a, b) => b.ts - a.ts)
-    const ids = []
-    for (const id of itemIds) {
-      const e = newest.find((x) => x.itemId === id && !ids.includes(x.id))
-      if (e) ids.push(e.id)
-    }
-    if (ids.length) removeFoods(date, ids)
-  }
-
   const itemForGroup = (g) =>
     byId[g.itemId] || { id: g.itemId, name: g.name, protein: g.unit.protein / g.unit.qty, kcal: g.unit.kcal / g.unit.qty }
 
@@ -254,7 +246,7 @@ export default function Food() {
         entries={entries}
         byId={byId}
         onAdd={(list, what) => list.length && addMany(list, `Added ${what}`)}
-        onRemove={removeLatest}
+        onRemove={(ids) => removeFoods(date, ids)}
       />
 
       {gap.length > 0 && (

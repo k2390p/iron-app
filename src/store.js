@@ -15,6 +15,7 @@ const foodEntry = (item, qty) => ({
   kcal: Math.round(item.kcal * qty),
   qty,
   ts: Date.now(),
+  ...(item.slot && { slot: item.slot }),
 })
 
 const mapActive = (s, fn) => s.sessions.map((x) => (x.id === s.activeId ? fn(x) : x))

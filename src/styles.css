@@ -550,9 +550,12 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 /* sheet */
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 50; display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s; }
 .sheet {
-  width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: #1c1c1e; border-radius: 22px 22px 0 0;
-  padding: 8px 16px calc(var(--safe-b) + 20px); animation: up 0.25s ease-out;
+  width: 100%; max-width: 560px; max-height: 88vh; max-height: calc(100dvh - var(--safe-t) - 24px);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: #1c1c1e; border-radius: 22px 22px 0 0;
+  padding: 8px 16px calc(var(--safe-b) + 28px); animation: up 0.25s ease-out;
 }
+body.sheet-open .scroller { overflow: hidden; }
 .sheet-grab { width: 40px; height: 5px; border-radius: 3px; background: #48484a; margin: 0 auto 8px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .sheet-head h3 { font-size: 20px; }

@@ -3,8 +3,10 @@
 
 const SKIP = new Set(['oil', 'coffee', 'fruit'])
 const SHAKES = new Set(['whey', 'amul-shake'])
-const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'eggs', 'pb-sandwich', 'soya-tehri'])
-const DAILY_MAX = { whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'pb-sandwich': 1, 'soya-tehri': 2 }
+const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'matar-paneer', 'eggs', 'pb-sandwich', 'soya-tehri'])
+const DAILY_MAX = {
+  whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'matar-paneer': 1, 'pb-sandwich': 1, 'soya-tehri': 2,
+}
 const PER_PICK = { phulka: 3 }
 
 export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = {} } = {}) {

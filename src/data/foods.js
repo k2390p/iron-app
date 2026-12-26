@@ -8,6 +8,7 @@ export const FOODS = [
   { id: 'pb-sandwich', name: 'PB sandwich', portion: '32 g Pintola HP + 50 g bread (2 slices)', protein: 16, kcal: 310, group: 'protein' },
   { id: 'curd', name: 'Curd', portion: '150 g', protein: 5, kcal: 90, group: 'protein' },
   { id: 'palak-paneer', name: 'Palak paneer', portion: '100 g Milky Mist paneer + 150 g gravy', protein: 22, kcal: 400, group: 'meal' },
+  { id: 'matar-paneer', name: 'Matar paneer', portion: '100 g Milky Mist paneer + 75 g peas + gravy', protein: 24, kcal: 430, group: 'meal' },
   { id: 'soya-tehri', name: 'Soya tehri', portion: '400 g cooked · ⅓ of the pot', protein: 25, kcal: 465, group: 'meal' },
   { id: 'dal', name: 'Dal', portion: '150 g cooked', protein: 7, kcal: 120, group: 'meal' },
   { id: 'phulka', name: 'Phulka', portion: '1 · 30 g atta', protein: 3, kcal: 100, group: 'meal' },
@@ -53,19 +54,30 @@ export const MENUS = {
 
 export const menuFor = (date) => MENUS[isEggDay(date) ? 'egg' : 'veg']
 
-// Ticks menu items off against what's logged, slot by slot in order, so a
-// tile tapped by hand still counts toward the menu.
+// Ticks menu items off against what's logged. Entries logged from a slot go
+// back to that slot; anything else (a tile tapped by hand) fills the
+// remaining slots in order. `done[i]` is the id of the entry that ticked
+// item i, or null.
 export function menuStatus(menu, entries) {
-  const left = {}
-  for (const e of entries) left[e.itemId] = (left[e.itemId] || 0) + e.qty
-  return menu.slots.map((slot) => {
-    const done = slot.items.map((id) => {
-      if ((left[id] || 0) >= 1) {
-        left[id] -= 1
-        return true
-      }
-      return false
+  const slotItems = new Map(menu.slots.map((s) => [s.id, s.items]))
+  const owned = (e) => !!slotItems.get(e.slot)?.includes(e.itemId)
+  const left = new Map(entries.map((e) => [e.id, e.qty]))
+  const take = (e) => {
+    left.set(e.id, left.get(e.id) - 1)
+    return e.id
+  }
+  const done = menu.slots.map((slot) =>
+    slot.items.map((id) => {
+      const e = entries.find((x) => x.slot === slot.id && x.itemId === id && left.get(x.id) >= 1)
+      return e ? take(e) : null
     })
-    return { slot, done, complete: done.every(Boolean) }
-  })
+  )
+  menu.slots.forEach((slot, s) =>
+    slot.items.forEach((id, i) => {
+      if (done[s][i]) return
+      const e = entries.find((x) => !owned(x) && x.itemId === id && left.get(x.id) >= 1)
+      if (e) done[s][i] = take(e)
+    })
+  )
+  return menu.slots.map((slot, s) => ({ slot, done: done[s], complete: done[s].every(Boolean) }))
 }

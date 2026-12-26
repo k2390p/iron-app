@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export function Ring({ value, max, color, size = 120, stroke = 14, children }) {
   const r = (size - stroke) / 2
@@ -76,8 +77,18 @@ export function Sparkline({ values, width = 120, height = 36, color = '#a6ff00' 
   )
 }
 
+// Rendered on <body> so the tab bar and the screen's scroll container can't
+// cover or clip it (iOS Safari), with the page behind frozen while open.
+let openSheets = 0
+
 export function Sheet({ title, onClose, children }) {
-  return (
+  useEffect(() => {
+    if (openSheets++ === 0) document.body.classList.add('sheet-open')
+    return () => {
+      if (--openSheets === 0) document.body.classList.remove('sheet-open')
+    }
+  }, [])
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grab" />
@@ -89,7 +100,8 @@ export function Sheet({ title, onClose, children }) {
         </div>
         <div className="sheet-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 
