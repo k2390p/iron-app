@@ -143,7 +143,7 @@ export function WeightTargetChart({ weights, today }) {
   const end = TARGET_PATH[TARGET_PATH.length - 1][0]
   const span = Math.max(daysBetween(start, end), daysBetween(start, today))
   const pts = weights.filter((w) => w.date >= addDays(start, -7))
-  const vals = [...pts.map((p) => p.kg), 82, 91]
+  const vals = [...pts.map((p) => p.kg), ...TARGET_PATH.map(([, v]) => v)]
   const min = Math.floor(Math.min(...vals) - 1)
   const max = Math.ceil(Math.max(...vals) + 0.5)
   const x = (d) => 6 + (Math.max(0, daysBetween(start, d)) / span) * (W - 48)

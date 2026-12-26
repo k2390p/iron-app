@@ -51,7 +51,7 @@ export const suggestedDayId = (date) => {
 
 export const CHECKPOINTS = [
   { date: '2027-01-28', label: 'Checkpoint 1', target: '≈ 87 kg · InBody' },
-  { date: '2027-03-06', label: 'Checkpoint 2', target: '≈ 82 kg' },
+  { date: '2027-03-06', label: 'Checkpoint 2', target: '≈ 84 kg' },
 ]
 
 export const phaseFor = (date) => {

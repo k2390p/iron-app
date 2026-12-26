@@ -45,7 +45,7 @@ export function weeklyReview(state, today) {
   const waistPrev = waistAt(prevEnd)
 
   const kcal = state.settings.kcalTarget
-  const bw = avg ?? avgPrev ?? 91
+  const bw = avg ?? avgPrev ?? 92
   const lo = 0.005 * bw
   const hi = 0.01 * bw
   const kickoffNext = prevStart <= weekStart(PROGRAM_START)

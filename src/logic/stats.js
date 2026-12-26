@@ -84,9 +84,9 @@ export function streaks(state, today) {
 }
 
 const PATH = [
-  ['2026-12-23', 91],
+  ['2026-12-23', 92],
   ['2027-01-28', 87],
-  ['2027-03-06', 82],
+  ['2027-03-06', 84],
 ]
 export function targetWeight(date) {
   if (date <= PATH[0][0]) return PATH[0][1]

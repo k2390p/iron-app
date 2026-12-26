@@ -385,7 +385,7 @@ export default function Today({ onStart, go }) {
 
   const todayWeight = weights.find((w) => w.date === today)
   const lastWeight = weights[weights.length - 1]
-  const [kg, setKg] = useState(todayWeight?.kg ?? lastWeight?.kg ?? 91)
+  const [kg, setKg] = useState(todayWeight?.kg ?? lastWeight?.kg ?? 92)
   const avg7 = avgWeight(weights, today)
   const avgPrev = avgWeight(weights, addDays(today, -7))
 
