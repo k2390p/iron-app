@@ -121,12 +121,12 @@ with sync_playwright() as p:
                                                      ("2027-01-12", 90.1), ("2027-01-14", 90.0), ("2027-01-16", 89.9)]]
     food = {f"2027-01-{d:02d}": [{"id": str(d), "itemId": "x", "name": "x", "protein": 158, "kcal": 1880, "qty": 1, "ts": 0}] for d in range(11, 18)}
     page2 = open_page(b, {**base, "weights": weights, "food": food}, clock=datetime(2027, 1, 17, 9, 0))
-    page2.locator(".checkin-card").click()
+    page2.locator(".checkin-card", has_text="Weekly check-in").click()
     page2.wait_for_timeout(300)
     page2.screenshot(path=OUT / "f13-checkin.png")
     page2.get_by_role("button", name="Apply 1,800 kcal").click()
     kcal = page2.evaluate("JSON.parse(localStorage.getItem('iron-v2')).state.settings.kcalTarget")
-    left = page2.locator(".checkin-card").count()
+    left = page2.locator(".checkin-card", has_text="Weekly check-in").count()
 
     b.close()
 

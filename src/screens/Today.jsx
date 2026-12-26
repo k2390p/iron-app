@@ -3,9 +3,10 @@ import { useStore, useActiveSession } from '../store'
 import { dayById } from '../data/program'
 import { todayStr, fmtDate, phaseFor, CHECKPOINTS, daysBetween, addDays } from '../logic/dates'
 import { todayPlan, returnFactor } from '../logic/schedule'
-import { streaks } from '../logic/stats'
+import { streaks, isSunday } from '../logic/stats'
 import { parseHealth } from '../logic/health'
 import { checkinDue, weeklyReview } from '../logic/checkin'
+import { fmtLen } from '../logic/body'
 import { Ring, Stepper, Sheet } from '../components/ui'
 import { SyncPill } from '../components/Sync'
 
@@ -302,8 +303,13 @@ function CheckinSheet({ today, onClose }) {
     ['Avg sleep', fmt1(r.sleep, ' h'), 'goal 7.5 h'],
     ['Avg steps', r.steps != null ? Math.round(r.steps).toLocaleString() : '–', 'goal 10k'],
   ]
+  const u = state.settings.measureUnit ?? 'in'
   if (r.waistNow != null)
-    stats.push(['Waist', `${r.waistNow} cm`, r.waistPrev != null ? `${(r.waistNow - r.waistPrev).toFixed(1)} cm` : 'first entry'])
+    stats.push([
+      'Waist',
+      `${fmtLen(r.waistNow, u)} ${u}`,
+      r.waistPrev != null ? `${fmtLen(r.waistNow - r.waistPrev, u)} ${u}` : 'first entry',
+    ])
   return (
     <Sheet title={`Week of ${fmtDate(r.start, { day: 'numeric', month: 'short' })}`} onClose={onClose}>
       <div className="checkin-grid">
@@ -368,6 +374,7 @@ export default function Today({ onStart, go }) {
   const food = useStore((s) => s.food[today] || [])
   const settings = useStore((s) => s.settings)
   const logWeight = useStore((s) => s.logWeight)
+  const measured = useStore((s) => s.waist.some((m) => m.date === today))
   const active = useActiveSession()
   const [picking, setPicking] = useState(false)
 
@@ -402,6 +409,15 @@ export default function Today({ onStart, go }) {
 
       <StreakStrip today={today} go={go} />
       <CheckinCard today={today} />
+      {isSunday(today) && !measured && (
+        <button className="card checkin-card" onClick={() => go('progress')}>
+          <div>
+            <div className="eyebrow green">Sunday measurements</div>
+            <div className="hero-title small">Neck, chest, waist, hips, arm, thigh</div>
+          </div>
+          <span className="cue-more">Log ›</span>
+        </button>
+      )}
 
       {active ? (
         <div className="card hero train-hero">

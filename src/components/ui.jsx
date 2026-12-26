@@ -81,7 +81,7 @@ export function Sparkline({ values, width = 120, height = 36, color = '#a6ff00' 
 // cover or clip it (iOS Safari), with the page behind frozen while open.
 let openSheets = 0
 
-export function Sheet({ title, onClose, children }) {
+export function Sheet({ title, onClose, children, className = '' }) {
   useEffect(() => {
     if (openSheets++ === 0) document.body.classList.add('sheet-open')
     return () => {
@@ -90,7 +90,7 @@ export function Sheet({ title, onClose, children }) {
   }, [])
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className={'sheet ' + className} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grab" />
         <div className="sheet-head">
           <h3>{title}</h3>
@@ -131,6 +131,11 @@ export const Icon = {
   check: (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  ),
+  expand: (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
     </svg>
   ),
 }

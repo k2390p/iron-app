@@ -36,16 +36,17 @@ export const useStore = create(
       meals: [],
       checkins: [],
       rest: null,
-      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: 'key', beeps: true },
+      settings: { proteinTarget: 160, kcalTarget: 1900, waterTarget: 3500, voice: 'key', beeps: true, heightCm: 170, measureUnit: 'in' },
       setSetting: (key, value) => set((s) => ({ settings: { ...s.settings, [key]: value } })),
 
       addWater: (date, ml) =>
         set((s) => ({ water: { ...s.water, [date]: Math.max(0, (s.water[date] || 0) + ml) } })),
       logSleep: (date, patch) => set((s) => ({ sleep: { ...s.sleep, [date]: { ...(s.sleep[date] || {}), ...patch } } })),
-      logWaist: (cm, date = todayStr()) =>
+      logMeasures: (entry, date = todayStr()) =>
         set((s) => ({
-          waist: [...s.waist.filter((w) => w.date !== date), { date, cm }].sort((a, b) => a.date.localeCompare(b.date)),
+          waist: [...s.waist.filter((w) => w.date !== date), { ...entry, date }].sort((a, b) => a.date.localeCompare(b.date)),
         })),
+      deleteMeasures: (date) => set((s) => ({ waist: s.waist.filter((w) => w.date !== date) })),
 
       startSession: (dayId, deload, returning) => {
         const id = uid()

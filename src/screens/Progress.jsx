@@ -7,7 +7,8 @@ import { weekStart } from '../logic/schedule'
 import { streaks, setsByMuscle, PLANNED_SETS } from '../logic/stats'
 import { Sparkline } from '../components/ui'
 import { SyncCard } from '../components/Sync'
-import { Calendar, DaySheet, WeightTargetChart, DailyBars, MuscleBars, LineChart, LiftSheet } from '../components/charts'
+import { Calendar, DaySheet, WeightTargetChart, DailyBars, MuscleBars, LiftSheet, Zoom } from '../components/charts'
+import { BodyCard } from '../components/Body'
 import { avgWeight } from './Today'
 
 function StreakCard({ today }) {
@@ -49,50 +50,6 @@ function StreakCard({ today }) {
           <b className="tnum">{st.weighIns}</b> day weigh-in streak
         </span>
       </div>
-    </div>
-  )
-}
-
-function WaistCard() {
-  const waist = useStore((s) => s.waist)
-  const logWaist = useStore((s) => s.logWaist)
-  const [cm, setCm] = useState('')
-  const first = waist[0]
-  const last = waist[waist.length - 1]
-  return (
-    <div className="card">
-      <div className="card-title-row">
-        <div className="label">Waist</div>
-        {last && (
-          <div className="small tnum">
-            {last.cm} cm
-            {first && first !== last && (
-              <span className={last.cm <= first.cm ? 'green' : 'pink'}>
-                {' '}
-                ({last.cm - first.cm > 0 ? '+' : ''}
-                {(last.cm - first.cm).toFixed(1)})
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-      {waist.length > 1 && (
-        <LineChart unit="cm" color="#ff9f0a" points={waist.map((w) => ({ label: fmtDate(w.date, { day: 'numeric', month: 'short' }), y: w.cm }))} />
-      )}
-      <div className="custom-swap">
-        <input inputMode="decimal" placeholder="cm at the navel" value={cm} onChange={(e) => setCm(e.target.value)} />
-        <button
-          className="btn-primary"
-          disabled={!(+cm > 40)}
-          onClick={() => {
-            logWaist(+(+cm).toFixed(1))
-            setCm('')
-          }}
-        >
-          Save
-        </button>
-      </div>
-      <div className="muted small mt8">Sunday mornings, relaxed, tape at the navel. Best fat-loss signal next to the scale.</div>
     </div>
   )
 }
@@ -205,7 +162,7 @@ export default function Progress() {
 
       <div className="section-title">Weight vs target</div>
       <div className="card">
-        <WeightTargetChart weights={weights} today={today} />
+        <Zoom title="Weight vs target">{(big) => <WeightTargetChart weights={weights} today={today} big={big} />}</Zoom>
         {weights.length > 0 && (
           <button className="link small" onClick={() => setShowAllW((v) => !v)}>
             {showAllW ? 'Hide entries' : `Edit entries (${weights.length})`}
@@ -222,7 +179,8 @@ export default function Progress() {
             </div>
           ))}
       </div>
-      <WaistCard />
+      <div className="section-title">Body</div>
+      <BodyCard />
 
       <div className="section-title">Daily habits</div>
       <DailyBars today={today} />

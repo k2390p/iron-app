@@ -7,7 +7,7 @@ import {
   PROGRAM_START, TARGET_PATH, targetWeight, monthDays, isSunday, proteinHit, dayProtein, dayKcal,
 } from '../logic/stats'
 import { avgWeight } from '../screens/Today'
-import { Sheet } from './ui'
+import { Sheet, Icon } from './ui'
 
 const W = 340
 
@@ -137,26 +137,125 @@ export function DaySheet({ date, onClose }) {
   )
 }
 
-export function WeightTargetChart({ weights, today }) {
-  const H = 170
-  const start = PROGRAM_START
-  const end = TARGET_PATH[TARGET_PATH.length - 1][0]
-  const span = Math.max(daysBetween(start, end), daysBetween(start, today))
-  const pts = weights.filter((w) => w.date >= addDays(start, -7))
-  const vals = [...pts.map((p) => p.kg), ...TARGET_PATH.map(([, v]) => v)]
-  const min = Math.floor(Math.min(...vals) - 1)
-  const max = Math.ceil(Math.max(...vals) + 0.5)
-  const x = (d) => 6 + (Math.max(0, daysBetween(start, d)) / span) * (W - 48)
-  const y = (v) => 10 + (1 - (v - min) / (max - min)) * (H - 34)
-  const path = TARGET_PATH.map(([d, v], i) => (i ? 'L' : 'M') + x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
-  const avgs = pts.map((p) => [p.date, avgWeight(weights, p.date)])
-  const avgPath = avgs.map(([d, v], i) => (i ? 'L' : 'M') + x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
-  const avgNow = avgWeight(weights, today)
-  const diff = avgNow != null ? avgNow - targetWeight(today) : null
+// Tap a compact chart to open the full one in a sheet: taller, with ranges and
+// a readout for whichever point you touch.
+export function Zoom({ title, children }) {
+  const [open, setOpen] = useState(false)
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart">
-        {[min, Math.round((min + max) / 2), max].map((v) => (
+      <div className="zoomable" role="button" tabIndex={0} aria-label={`Expand ${title}`} onClick={() => setOpen(true)}>
+        {children(false)}
+        <span className="zoom-hint">{Icon.expand}</span>
+      </div>
+      {open && (
+        <Sheet title={title} className="sheet-zoom" onClose={() => setOpen(false)}>
+          {children(true)}
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+function Ranges({ options, value, onChange }) {
+  return (
+    <div className="seg wide chart-ranges">
+      {options.map(([k, label]) => (
+        <button key={k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Touch or drag across the chart to select the nearest point.
+function useScrub(xs, fallback) {
+  const [i, setI] = useState(null)
+  const pick = (e) => {
+    const svg = e.currentTarget
+    const pt = svg.createSVGPoint()
+    pt.x = e.clientX
+    pt.y = e.clientY
+    const vx = pt.matrixTransform(svg.getScreenCTM().inverse()).x
+    let best = 0
+    xs.forEach((x, k) => {
+      if (Math.abs(x - vx) < Math.abs(xs[best] - vx)) best = k
+    })
+    setI(best)
+  }
+  const idx = i != null && i < xs.length ? i : fallback
+  return [idx, { onPointerDown: pick, onPointerMove: pick, style: { touchAction: 'pan-y' } }, setI]
+}
+
+const W_RANGES = [
+  ['4w', '4 weeks'],
+  ['plan', 'Program'],
+  ['all', 'All'],
+]
+
+export function WeightTargetChart({ weights, today, big = false }) {
+  const [range, setRange] = useState('plan')
+  const end = TARGET_PATH[TARGET_PATH.length - 1][0]
+  const r = big ? range : 'plan'
+  const d0 = r === '4w' ? addDays(today, -21) : r === 'all' && weights[0]?.date < PROGRAM_START ? weights[0].date : PROGRAM_START
+  const d1 = r === '4w' ? addDays(today, 7) : today > end ? today : end
+  const H = big ? 250 : 170
+  const span = Math.max(1, daysBetween(d0, d1))
+  const pts = weights.filter((w) => w.date >= d0 && w.date <= d1)
+  const tgt = [d0, ...TARGET_PATH.map(([d]) => d).filter((d) => d > d0 && d < d1), d1].map((d) => [d, targetWeight(d)])
+  const vals = [...pts.map((p) => p.kg), ...tgt.map(([, v]) => v)]
+  const min = Math.floor(Math.min(...vals) - (big ? 0.5 : 1))
+  const max = Math.ceil(Math.max(...vals) + 0.5)
+  const x = (d) => 6 + (daysBetween(d0, d) / span) * (W - 48)
+  const y = (v) => 10 + (1 - (v - min) / (max - min)) * (H - 34)
+  const line = (list) => list.map(([d, v], i) => (i ? 'L' : 'M') + x(d).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')
+  const avgs = pts.map((p) => [p.date, avgWeight(weights, p.date)])
+  const [sel, scrub, setSel] = useScrub(
+    pts.map((p) => x(p.date)),
+    pts.length - 1
+  )
+  const avgNow = avgWeight(weights, today)
+  const diff = avgNow != null ? avgNow - targetWeight(today) : null
+  const step = big ? (max - min > 12 ? 2 : 1) : null
+  const ticks = big
+    ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step)
+    : [min, Math.round((min + max) / 2)]
+  const marks = TARGET_PATH.slice(1).filter(([d]) => d >= d0 && d <= d1)
+  const p = big && pts[sel]
+  return (
+    <>
+      {big && (
+        <Ranges
+          options={W_RANGES}
+          value={range}
+          onChange={(k) => {
+            setRange(k)
+            setSel(null)
+          }}
+        />
+      )}
+      {big && (
+        <div className="chart-readout tnum">
+          {p ? (
+            <>
+              <b>{fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' })}</b> · {p.kg} kg
+              <span className="muted">
+                {' '}
+                · 7-day avg {avgs[sel][1].toFixed(1)} · target {targetWeight(p.date).toFixed(1)}
+              </span>
+            </>
+          ) : (
+            <span className="muted">No weigh-ins in this range.</span>
+          )}
+        </div>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} className={'chart' + (big ? ' big' : '')} {...(big ? scrub : {})}>
+        <defs>
+          <clipPath id={'wclip' + (big ? 'b' : 's')}>
+            <rect x="0" y="0" width={W - 40} height={H} />
+          </clipPath>
+        </defs>
+        {ticks.map((v) => (
           <g key={v}>
             <line x1="0" x2={W - 34} y1={y(v)} y2={y(v)} stroke="#2c2c2e" />
             <text x={W - 2} y={y(v) + 3} fill="#8e8e93" fontSize="10" textAnchor="end">
@@ -164,29 +263,34 @@ export function WeightTargetChart({ weights, today }) {
             </text>
           </g>
         ))}
-        <path d={path} stroke="#8e8e93" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-        {TARGET_PATH.slice(1).map(([d, v], i, arr) => (
-          <g key={d}>
-            <circle cx={x(d)} cy={y(v)} r="4" fill="none" stroke="#8e8e93" strokeWidth="1.5" />
-            <text
-              x={i === arr.length - 1 ? x(d) + 2 : x(d)}
-              y={i === arr.length - 1 ? y(v) - 9 : y(v) + 16}
-              fill="#8e8e93"
-              fontSize="10"
-              textAnchor={i === arr.length - 1 ? 'end' : 'middle'}
-            >
-              {v} · {fmtDate(d, { day: 'numeric', month: 'short' })}
-            </text>
-          </g>
-        ))}
-        <line x1={x(today)} x2={x(today)} y1="6" y2={H - 22} stroke="#3a3a3c" />
-        {pts.map((p) => (
-          <circle key={p.date} cx={x(p.date)} cy={y(p.kg)} r="2.5" fill="#8e8e93" />
-        ))}
-        {avgs.length > 1 && <path d={avgPath} stroke="#a6ff00" strokeWidth="3" fill="none" strokeLinecap="round" />}
+        <g clipPath={`url(#wclip${big ? 'b' : 's'})`}>
+          <path d={line(tgt)} stroke="#8e8e93" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+          {marks.map(([d, v]) => {
+            const right = x(d) > W - 90
+            return (
+              <g key={d}>
+                <circle cx={x(d)} cy={y(v)} r="4" fill="none" stroke="#8e8e93" strokeWidth="1.5" />
+                <text x={right ? x(d) + 2 : x(d)} y={right ? y(v) - 9 : y(v) + 16} fill="#8e8e93" fontSize="10" textAnchor={right ? 'end' : 'middle'}>
+                  {v} · {fmtDate(d, { day: 'numeric', month: 'short' })}
+                </text>
+              </g>
+            )
+          })}
+          {today >= d0 && today <= d1 && <line x1={x(today)} x2={x(today)} y1="6" y2={H - 22} stroke="#3a3a3c" />}
+          {p && <line x1={x(p.date)} x2={x(p.date)} y1="6" y2={H - 22} stroke="#fff" strokeOpacity="0.35" />}
+          {pts.map((q, i) => (
+            <circle key={q.date} cx={x(q.date)} cy={y(q.kg)} r={big && i === sel ? 4.5 : 2.5} fill={big && i === sel ? '#fff' : '#8e8e93'} />
+          ))}
+          {avgs.length > 1 && <path d={line(avgs)} stroke="#a6ff00" strokeWidth="3" fill="none" strokeLinecap="round" />}
+        </g>
         <text x="4" y={H - 4} fill="#8e8e93" fontSize="10">
-          23 Dec
+          {fmtDate(d0, { day: 'numeric', month: 'short' })}
         </text>
+        {big && (
+          <text x={W - 40} y={H - 4} fill="#8e8e93" fontSize="10" textAnchor="end">
+            {fmtDate(d1, { day: 'numeric', month: 'short' })}
+          </text>
+        )}
       </svg>
       <div className="small tnum chart-foot">
         {diff == null ? (
@@ -212,49 +316,111 @@ const METRICS = {
   steps: { label: 'Steps', unit: '', color: '#a6ff00', get: (s, d) => s.activity[d]?.steps ?? null, target: () => 10000, good: (v, t) => v >= t * 0.9 },
 }
 
-export function DailyBars({ today }) {
+const D_RANGES = [
+  [14, '2 weeks'],
+  [30, '30 days'],
+  [90, '90 days'],
+]
+
+function MetricSeg({ metric, setMetric }) {
+  return (
+    <div className="seg wide metric-seg">
+      {Object.entries(METRICS).map(([k, v]) => (
+        <button key={k} className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>
+          {v.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Bars({ today, metric, setMetric, big, part = 'all' }) {
   const s = useStore()
-  const [metric, setMetric] = useState('protein')
+  const [n, setN] = useState(14)
+  const count = big ? n : 14
   const M = METRICS[metric]
   const t = M.target(s)
-  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13))
+  const days = Array.from({ length: count }, (_, i) => addDays(today, i - count + 1))
   const vals = days.map((d) => M.get(s, d))
   const logged = vals.filter((v) => v != null)
   const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : null
-  const max = Math.max(t * 1.25, ...logged)
-  const H = 130
-  const bw = (W - 8) / 14
-  const y = (v) => H - 18 - (v / max) * (H - 28)
-  const fmt = (v) => (metric === 'steps' ? Math.round(v).toLocaleString() : metric === 'water' || metric === 'sleep' ? v.toFixed(1) : Math.round(v).toLocaleString())
+  const top = Math.max(t * 1.25, ...logged)
+  const H = big ? 210 : 130
+  const bw = (W - 8) / count
+  const gap = Math.min(6, bw * 0.3)
+  const y = (v) => H - 18 - (v / top) * (H - 28)
+  const fmt = (v) => (metric === 'water' || metric === 'sleep' ? v.toFixed(1) : Math.round(v).toLocaleString())
+  const [sel, scrub, setSel] = useScrub(
+    days.map((_, i) => 4 + i * bw + bw / 2),
+    count - 1
+  )
+  const every = count <= 14 ? 1 : count <= 30 ? 3 : 10
   return (
-    <div className="card">
-      <div className="seg wide metric-seg">
-        {Object.entries(METRICS).map(([k, v]) => (
-          <button key={k} className={metric === k ? 'on' : ''} onClick={() => setMetric(k)}>
-            {v.label}
-          </button>
-        ))}
-      </div>
+    <>
+      {big && <MetricSeg metric={metric} setMetric={setMetric} />}
+      {big && (
+        <Ranges
+          options={D_RANGES}
+          value={n}
+          onChange={(k) => {
+            setN(k)
+            setSel(null)
+          }}
+        />
+      )}
+      {part !== 'chart' && (
       <div className="card-title-row mt8">
-        <div className="label">Last 14 days</div>
+        <div className="label">Last {count} days</div>
         <div className="small tnum">
           avg <b>{avg != null ? fmt(avg) : '—'}</b> <span className="muted">/ {fmt(t)} {M.unit}</span>
         </div>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="chart">
+      )}
+      {big && (
+        <div className="chart-readout tnum">
+          <b>{fmtDate(days[sel], { weekday: 'short', day: 'numeric', month: 'short' })}</b> ·{' '}
+          {vals[sel] != null ? (
+            <span className={M.good(vals[sel], t) ? '' : 'pink'}>
+              {fmt(vals[sel])} {M.unit}
+            </span>
+          ) : (
+            <span className="muted">not logged</span>
+          )}
+        </div>
+      )}
+      {part !== 'head' && (
+      <svg viewBox={`0 0 ${W} ${H}`} className={'chart' + (big ? ' big' : '')} {...(big ? scrub : {})}>
         {vals.map((v, i) => {
           const h = v != null ? Math.max(2, H - 18 - y(v)) : 0
+          const on = big && i === sel
           return (
             <g key={days[i]}>
-              <rect x={4 + i * bw + 3} y={H - 18 - h} width={bw - 6} height={h} rx="3" fill={M.color} opacity={v != null && M.good(v, t) ? 1 : 0.45} />
-              <text x={4 + i * bw + bw / 2} y={H - 4} fill={days[i] === today ? '#fff' : '#8e8e93'} fontSize="9" textAnchor="middle">
-                {+days[i].slice(8)}
-              </text>
+              {on && <rect x={4 + i * bw} y="4" width={bw} height={H - 20} rx="3" fill="#fff" opacity="0.08" />}
+              <rect x={4 + i * bw + gap / 2} y={H - 18 - h} width={bw - gap} height={h} rx={Math.min(3, (bw - gap) / 2)} fill={M.color} opacity={v != null && M.good(v, t) ? 1 : 0.45} />
+              {(count - 1 - i) % every === 0 && (
+                <text x={4 + i * bw + bw / 2} y={H - 4} fill={days[i] === today || on ? '#fff' : '#8e8e93'} fontSize="9" textAnchor="middle">
+                  {+days[i].slice(8)}
+                </text>
+              )}
             </g>
           )
         })}
         <line x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="#fff" strokeOpacity="0.5" strokeDasharray="4 4" />
       </svg>
+      )}
+    </>
+  )
+}
+
+export function DailyBars({ today }) {
+  const [metric, setMetric] = useState('protein')
+  return (
+    <div className="card">
+      <MetricSeg metric={metric} setMetric={setMetric} />
+      <Bars today={today} metric={metric} part="head" />
+      <Zoom title="Daily habits">
+        {(big) => <Bars today={today} metric={metric} setMetric={setMetric} big={big} part={big ? 'all' : 'chart'} />}
+      </Zoom>
     </div>
   )
 }
@@ -282,8 +448,19 @@ export function MuscleBars({ done, planned }) {
   )
 }
 
-export function LineChart({ points, color = '#a6ff00', unit = '' }) {
-  const H = 150
+export function LineChart({ title, ...props }) {
+  if (title) return <Zoom title={title}>{(big) => <LineBody {...props} big={big} />}</Zoom>
+  return <LineBody {...props} />
+}
+
+function LineBody({ points, color = '#a6ff00', unit = '', digits, big = false }) {
+  const H = big ? 230 : 150
+  const dg = digits ?? (['cm', 'in', '%'].includes(unit) ? 1 : 0)
+  const x = (i) => 10 + (i / Math.max(1, points.length - 1)) * (W - 50)
+  const [sel, scrub] = useScrub(
+    points.map((_, i) => x(i)),
+    points.length - 1
+  )
   if (points.length < 2) return <div className="muted small pad">Needs two or more entries for a chart.</div>
   const ys = points.map((p) => p.y)
   const min = Math.min(...ys)
@@ -291,30 +468,47 @@ export function LineChart({ points, color = '#a6ff00', unit = '' }) {
   const pad = (max - min || 1) * 0.15
   const lo = min - pad
   const hi = max + pad
-  const x = (i) => 10 + (i / (points.length - 1)) * (W - 50)
   const y = (v) => 10 + (1 - (v - lo) / (hi - lo)) * (H - 32)
   const d = points.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.y).toFixed(1)).join(' ')
+  const p = points[sel]
+  const labels = big && points.length <= 12
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="chart">
-      {[lo, (lo + hi) / 2, hi].map((v) => (
-        <g key={v}>
-          <line x1="0" x2={W - 36} y1={y(v)} y2={y(v)} stroke="#2c2c2e" />
-          <text x={W - 2} y={y(v) + 3} fill="#8e8e93" fontSize="10" textAnchor="end">
-            {v.toFixed(unit === 'cm' ? 1 : 0)}
-          </text>
-        </g>
-      ))}
-      <path d={d} stroke={color} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {points.map((p, i) => (
-        <circle key={i} cx={x(i)} cy={y(p.y)} r="3.5" fill={color} />
-      ))}
-      <text x="6" y={H - 4} fill="#8e8e93" fontSize="10">
-        {points[0].label}
-      </text>
-      <text x={W - 40} y={H - 4} fill="#8e8e93" fontSize="10" textAnchor="end">
-        {points[points.length - 1].label}
-      </text>
-    </svg>
+    <>
+      {big && (
+        <div className="chart-readout tnum">
+          <b>{p.label}</b> · {p.y.toFixed(dg)} {unit}
+          {p.note && <span className="muted"> · {p.note}</span>}
+        </div>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} className={'chart' + (big ? ' big' : '')} {...(big ? scrub : {})}>
+        {(big ? [lo, (lo + hi) / 2, hi] : [lo, (lo + hi) / 2]).map((v) => (
+          <g key={v}>
+            <line x1="0" x2={W - 36} y1={y(v)} y2={y(v)} stroke="#2c2c2e" />
+            <text x={W - 2} y={y(v) + 3} fill="#8e8e93" fontSize="10" textAnchor="end">
+              {v.toFixed(dg)}
+            </text>
+          </g>
+        ))}
+        {big && <line x1={x(sel)} x2={x(sel)} y1="6" y2={H - 20} stroke="#fff" strokeOpacity="0.35" />}
+        <path d={d} stroke={color} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        {points.map((q, i) => (
+          <g key={i}>
+            <circle cx={x(i)} cy={y(q.y)} r={big && i === sel ? 5 : 3.5} fill={big && i === sel ? '#fff' : color} />
+            {labels && (
+              <text x={x(i)} y={y(q.y) - 9} fill="#d1d1d6" fontSize="9" textAnchor="middle">
+                {q.y.toFixed(dg)}
+              </text>
+            )}
+          </g>
+        ))}
+        <text x="6" y={H - 4} fill="#8e8e93" fontSize="10">
+          {points[0].label}
+        </text>
+        <text x={W - 40} y={H - 4} fill="#8e8e93" fontSize="10" textAnchor="end">
+          {points[points.length - 1].label}
+        </text>
+      </svg>
+    </>
   )
 }
 
@@ -327,11 +521,12 @@ export function LiftSheet({ lift, sessions, onClose }) {
   const points = hist.map((h) => ({
     label: fmtDate(h.date, { day: 'numeric', month: 'short' }),
     y: Math.max(...h.sets.map((t) => e1rm(t.load, t.reps, Math.min(t.rir ?? 0, 4)))),
+    note: h.sets.map((t) => `${t.load}×${t.reps}`).join(', '),
   }))
   return (
     <Sheet title={lift.name} onClose={onClose}>
       <div className="label">Estimated 1-rep max (kg)</div>
-      <LineChart points={points} />
+      <LineChart points={points} unit="kg" big />
       <div className="label mt8">Sessions</div>
       {[...hist].reverse().slice(0, 8).map((h) => (
         <div key={h.date + h.sets[0].id} className="ds-row">

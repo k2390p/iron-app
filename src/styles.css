@@ -216,7 +216,7 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 .seg.wide { display: flex; margin-top: 10px; }
 .seg.wide button { flex: 1; padding: 8px; }
 .seg { display: inline-flex; background: var(--card2); border-radius: 9px; padding: 2px; }
-.seg button { padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button { padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; }
 .seg button.on { background: #48484a; color: var(--text); }
 .activity-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
 .activity-row label { font-size: 12px; color: var(--muted); font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
@@ -325,6 +325,39 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 .stat-row .card { margin-bottom: 0; }
 .stat .big-num { margin: 4px 0 2px; }
 .chart { width: 100%; height: auto; display: block; }
+.chart.big { max-height: 62dvh; cursor: crosshair; }
+.zoomable { position: relative; cursor: zoom-in; }
+.zoom-hint { position: absolute; top: 0; right: 0; width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.1); color: #d1d1d6; pointer-events: none; }
+.sheet-zoom { max-width: 900px; }
+.chart-ranges { margin: 0 0 10px; }
+.metric-seg + .chart-ranges { margin-top: 8px; }
+.chart-readout { min-height: 22px; font-size: 15px; margin: 2px 0 8px; }
+
+/* physique */
+.phys-row { display: flex; gap: 8px; width: 100%; }
+.phys { flex: 1; margin: 0; min-width: 0; }
+.phys-img { position: relative; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: #8a8a8a; }
+.phys-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.4s; }
+.phys figcaption { display: flex; flex-direction: column; align-items: center; margin-top: 6px; font-size: 13px; }
+.phys figcaption span { color: var(--muted); font-size: 12px; }
+.phys.big .phys-img { border-radius: 18px; }
+.phys.big figcaption { display: none; }
+.phys-stack { display: grid; margin-top: 12px; max-width: 420px; margin-left: auto; margin-right: auto; }
+.phys-layer { grid-area: 1 / 1; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
+.phys-layer.on { opacity: 1; }
+.phys-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0 6px; }
+.phys-facts div { display: flex; flex-direction: column; background: var(--card2); border-radius: 12px; padding: 10px 12px; }
+.phys-facts b { font-size: 18px; }
+.measure-table { margin-top: 14px; }
+.mt-head, .mt-row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 6px; padding: 7px 0; text-align: right; }
+.mt-head span:first-child, .mt-row span:first-child { text-align: left; }
+.mt-row { border-top: 0.5px solid var(--line); font-size: 15px; }
+.measure-list { display: flex; flex-direction: column; margin: 8px 0 12px; }
+.measure-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 0.5px solid var(--line); }
+.measure-input { display: flex; align-items: center; gap: 6px; flex: none; }
+.measure-input input { width: 76px; padding: 10px; border-radius: 10px; border: 0; background: var(--card2); color: var(--text); font: inherit; text-align: right; }
+.measure-bf { margin: 4px 0 12px; font-size: 15px; }
+.btn-secondary.full { width: 100%; }
 .lift-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .lift-row:last-child { border-bottom: 0; }
 .lift-text { flex: 1; min-width: 0; }
