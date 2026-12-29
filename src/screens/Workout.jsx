@@ -215,6 +215,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
   const [formOpen, setFormOpen] = useState(false)
   const guide = formFor(ex, swaps)
   const scale = guide ? effortScale(formKey(ex, swaps)) : null
+  const machine = useStore((s) => s.settings.machineNotes?.[formKey(ex, swaps) || name])
   const cardRef = useRef(null)
   const mounted = useRef(false)
 
@@ -257,6 +258,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
           <div className="ex-sub">
             {planned} × {ex.repMin}–{ex.repMax}
             {ex.setup ? ` · ${ex.setup}` : ''}
+            {machine ? ` · ${machine}` : ''}
           </div>
         </div>
         <div className="ex-progress">
@@ -399,7 +401,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
         </div>
       )}
 
-      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} photo={photoFor(formKey(ex, swaps))} scale={scale} targetRir={defaults.rir} ex={swaps[ex.id] ? null : ex} onClose={() => setFormOpen(false)} />}
+      {formOpen && <FormSheet name={name} guide={guide} demo={demoFor(formKey(ex, swaps))} photo={photoFor(formKey(ex, swaps))} scale={scale} targetRir={defaults.rir} ex={swaps[ex.id] ? null : ex} noteKey={formKey(ex, swaps) || name} onClose={() => setFormOpen(false)} />}
 
       {swapOpen && (
         <Sheet title="Machine taken? Swap" onClose={() => setSwapOpen(false)}>

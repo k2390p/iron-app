@@ -108,6 +108,7 @@ export default function Train({ onStart }) {
             targetRir={rir}
             plan={{ text: loadText(formEx, plan), rir, reason: plan.reason }}
             ex={swaps[formEx.id] ? null : formEx}
+            noteKey={key || exName(formEx, swaps)}
             onClose={() => setFormEx(null)}
           />
         )

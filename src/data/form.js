@@ -203,6 +203,7 @@ export const FORM = {
     muscles: 'Quads, glutes',
     feel: 'Front of the thighs.',
     setup: [
+      'Backrest: the most upright notch that still lets your tailbone stay on the pad at the bottom. If your belly or thighs block the depth, recline one notch.',
       'Back and hips flat on the pad.',
       'Feet in the middle of the platform, shoulder-width, toes slightly out.',
       'Release the safety handles once your legs hold the sled.',
@@ -219,6 +220,7 @@ export const FORM = {
     ],
     faq: [
       { q: 'How deep?', a: 'As deep as you can while your lower back and hips stay glued to the pad. For most people that\u2019s around 90° at the knee.' },
+      { q: 'Which backrest notch?', a: 'Usually the middle notches, roughly 45° from flat. Do one empty rep to 90° at the knee: if your hips curl off the pad, recline a notch; if your knees jam into your belly before 90°, recline a notch too. Once it feels right, save the notch below so you don\u2019t have to find it again.' },
     ],
     breathe: 'Breathe in on the way down, out as you push.',
   },
@@ -227,6 +229,7 @@ export const FORM = {
     muscles: 'Glutes, hamstrings, quads',
     feel: 'Glutes and the back of the thighs more than the front.',
     setup: [
+      'Backrest: the most upright notch that still lets your tailbone stay on the pad at the bottom. If your belly or thighs block the depth, recline one notch.',
       'Feet at the top of the platform, shoulder-width or a little wider.',
       'Back and hips flat on the pad.',
     ],

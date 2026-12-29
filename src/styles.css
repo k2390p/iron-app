@@ -289,6 +289,12 @@ li { margin: 4px 0; color: #d1d1d6; font-size: 14px; line-height: 1.35; }
 .food-tile.flash { background: #24360a; }
 .food-tile.disabled { opacity: 0.3; }
 .food-tile.add { border: 1px dashed var(--line); background: transparent; }
+.food-tile { -webkit-touch-callout: none; }
+.recipe-tag { position: absolute; right: 10px; bottom: 11px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: var(--orange); }
+.recipe-list { padding-left: 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.4; }
+.quick-head { display: flex; justify-content: space-between; align-items: center; }
+.paneer-seg button { font-size: 12px; }
+.orange { color: var(--orange); }
 .food-name { font-size: 14px; font-weight: 600; line-height: 1.25; padding-right: 22px; }
 .food-macros { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .food-portion { font-size: 12px; color: #aeaeb2; line-height: 1.3; margin-top: 3px; }
@@ -654,3 +660,5 @@ body.sheet-open .scroller { overflow: hidden; }
 .cardio-feels .pill.on { background: rgba(166, 255, 0, 0.15); color: var(--green); }
 .cardio-pill .rest-pill-ring { background: conic-gradient(var(--tint) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.14) 0); }
 .cardio-pill.ph-hard { border-color: rgba(255, 55, 95, 0.6); }
+.machine-note { display: grid; gap: 6px; margin-bottom: 12px; }
+.machine-note input { background: var(--card2); border: 0; border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 16px; }

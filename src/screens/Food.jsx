@@ -1,14 +1,41 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { FOODS, isEggDay, menuFor, menuStatus } from '../data/foods'
+import { FOODS, isEggDay, menuFor, menuStatus, forPaneer } from '../data/foods'
 import { todayStr, addDays, fmtDate } from '../logic/dates'
 import { fillGap } from '../logic/gap'
-import { Ring, Sheet, Icon } from '../components/ui'
+import { Ring, Sheet, Icon, useLongPress } from '../components/ui'
 
 const short = (name) => name.split(' · ')[0]
 
-function MenuCard({ date, entries, byId, onAdd, onRemove }) {
-  const menu = menuFor(date)
+function RecipeSheet({ item, onClose }) {
+  const r = item.recipe
+  return (
+    <Sheet title={item.name} onClose={onClose}>
+      <p className="muted small">{r.makes}</p>
+      <div className="form-h">Ingredients</div>
+      <ul className="recipe-list">
+        {r.ingredients.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+      <div className="form-h">Method</div>
+      <ol className="form-steps">
+        {r.steps.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ol>
+      <div className="form-h">Tips</div>
+      <ul className="recipe-list">
+        {r.tips.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+    </Sheet>
+  )
+}
+
+function MenuCard({ date, entries, byId, paneer, onAdd, onRemove }) {
+  const menu = menuFor(date, paneer)
   const status = menuStatus(menu, entries)
   const sum = (ids) =>
     ids.reduce((t, id) => ({ protein: t.protein + (byId[id]?.protein || 0), kcal: t.kcal + (byId[id]?.kcal || 0) }), { protein: 0, kcal: 0 })
@@ -160,6 +187,10 @@ export default function Food() {
   const removeCustomFood = useStore((s) => s.removeCustomFood)
   const saveMeal = useStore((s) => s.saveMeal)
   const deleteMeal = useStore((s) => s.deleteMeal)
+  const setSetting = useStore((s) => s.setSetting)
+  const paneer = settings.paneer ?? 'hp'
+  const hold = useLongPress()
+  const [recipe, setRecipe] = useState(null)
   const [customOpen, setCustomOpen] = useState(false)
   const [mealEdit, setMealEdit] = useState(null)
   const [form, setForm] = useState({ name: '', protein: '', kcal: '', save: true })
@@ -182,7 +213,8 @@ export default function Food() {
   const byId = Object.fromEntries(items.map((i) => [i.id, i]))
   const proteinLeft = Math.max(0, Math.round(settings.proteinTarget - protein))
   const kcalLeft = Math.max(0, settings.kcalTarget - kcal)
-  const gap = isToday ? fillGap(items, proteinLeft, kcalLeft, { eggDay, counts }) : []
+  const shown = forPaneer(items, paneer)
+  const gap = isToday ? fillGap(shown, proteinLeft, settings.kcalTarget - kcal, { eggDay, counts }) : []
 
   const addMany = (list, text) => {
     const ids = addFoods(date, list)
@@ -245,6 +277,7 @@ export default function Food() {
         date={date}
         entries={entries}
         byId={byId}
+        paneer={paneer}
         onAdd={(list, what) => list.length && addMany(list, `Added ${what}`)}
         onRemove={(ids) => removeFoods(date, ids)}
       />
@@ -260,6 +293,7 @@ export default function Food() {
                   <div className="muted small tnum">
                     <span className="cyan">+{g.protein} g</span> · {g.kcal} kcal → {Math.round(protein + g.protein)} g ·{' '}
                     {(kcal + g.kcal).toLocaleString()} kcal
+                    {g.over > 0 && <div className="orange">{g.over} kcal over target, still a deficit. Worth it for the protein.</div>}
                   </div>
                 </div>
                 <button
@@ -287,11 +321,10 @@ export default function Food() {
             <button
               key={m.id}
               className="food-tile meal"
-              onClick={() => addMeal(m)}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                setMealEdit(m)
-              }}
+              {...hold(
+                () => setMealEdit(m),
+                () => addMeal(m)
+              )}
             >
               <div className="food-name">{m.name}</div>
               <div className="food-macros tnum">
@@ -305,22 +338,37 @@ export default function Food() {
           <div className="food-macros">one-tap combo</div>
         </button>
       </div>
-      {meals.length > 0 && <p className="muted small">Long-press a meal to edit it.</p>}
+      {meals.length > 0 && <p className="muted small">Hold a meal to edit it.</p>}
 
-      <div className="section-title">Quick add</div>
+      <div className="section-title quick-head">
+        <span>Quick add</span>
+        <span className="seg paneer-seg" role="group" aria-label="Paneer">
+          {[
+            ['regular', 'Paneer'],
+            ['hp', 'HP paneer'],
+          ].map(([k, l]) => (
+            <button key={k} className={paneer === k ? 'on' : ''} onClick={() => setSetting('paneer', k)}>
+              {l}
+            </button>
+          ))}
+        </span>
+      </div>
       <div className="food-grid">
-        {items.map((f) => {
+        {shown.map((f) => {
           const disabled = f.egg && !eggDay
           return (
             <button
               key={f.id}
               className={'food-tile' + (flash === f.id ? ' flash' : '') + (disabled ? ' disabled' : '')}
-              onClick={() => !disabled && add(f)}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                if (f.custom && confirm(`Remove "${f.name}" from quick add?`)) removeCustomFood(f.id)
-              }}
+              {...hold(
+                () => {
+                  if (f.recipe) setRecipe(f)
+                  else if (f.custom && confirm(`Remove "${f.name}" from quick add?`)) removeCustomFood(f.id)
+                },
+                () => !disabled && add(f)
+              )}
             >
+              {f.recipe && <span className="recipe-tag">Recipe</span>}
               {counts[f.id] ? <span className="count">{counts[f.id]}</span> : null}
               <div className="food-name">{f.name}</div>
               {f.portion && <div className="food-portion">{f.portion}</div>}
@@ -335,6 +383,7 @@ export default function Food() {
           <div className="food-macros">anything else</div>
         </button>
       </div>
+      <p className="muted small">Hold a tile marked Recipe to see how to make it. Hold a custom tile to remove it.</p>
 
       <div className="section-title">Logged {entries.length ? `· ${entries.length}` : ''}</div>
       <div className="card list">
@@ -388,10 +437,12 @@ export default function Food() {
         </div>
       )}
 
+      {recipe && <RecipeSheet item={recipe} onClose={() => setRecipe(null)} />}
+
       {mealEdit && (
         <MealEditor
           meal={mealEdit === 'new' ? null : mealEdit}
-          items={items}
+          items={items.filter((f) => !f.paneer || f.paneer === paneer || mealEdit.items?.some((i) => i.itemId === f.id))}
           byId={byId}
           todayCounts={Object.fromEntries(Object.entries(counts).filter(([id]) => byId[id]))}
           onSave={(m) => {
@@ -449,7 +500,7 @@ export default function Food() {
           >
             Add
           </button>
-          <p className="muted small">Long-press a custom tile to remove it.</p>
+          <p className="muted small">Hold a custom tile to remove it.</p>
         </Sheet>
       )}
     </div>

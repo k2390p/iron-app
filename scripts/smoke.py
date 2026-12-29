@@ -74,8 +74,6 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Progress").click()
     page.wait_for_timeout(400)
     page.screenshot(path=OUT / "8-progress.png")
-    page.fill("input[placeholder='cm at the navel']", "104.5")
-    page.locator(".card", has_text="Waist").locator(".btn-primary").click()
     page.locator(".cal-day.done").first.click()
     page.wait_for_timeout(300)
     page.screenshot(path=OUT / "8b-day-sheet.png")

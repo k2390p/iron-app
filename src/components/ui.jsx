@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 export function Ring({ value, max, color, size = 120, stroke = 14, children }) {
@@ -75,6 +75,50 @@ export function Sparkline({ values, width = 120, height = 36, color = '#a6ff00' 
       <circle cx={last[0]} cy={last[1]} r="3.5" fill={color} />
     </svg>
   )
+}
+
+// Hold-to-act for buttons. iOS Safari never fires contextmenu on a long
+// press, so time it from the pointer events; contextmenu still covers
+// Android and desktop right-click. A tap after a hold is swallowed.
+export function useLongPress(ms = 500) {
+  const timer = useRef(null)
+  const fired = useRef(false)
+  const origin = useRef(null)
+  const cancel = () => clearTimeout(timer.current)
+  return (onLong, onTap) => ({
+    onPointerDown: (e) => {
+      fired.current = false
+      origin.current = [e.clientX, e.clientY]
+      cancel()
+      timer.current = setTimeout(() => {
+        fired.current = true
+        navigator.vibrate?.(10)
+        onLong()
+      }, ms)
+    },
+    onPointerMove: (e) => {
+      const [x, y] = origin.current || [e.clientX, e.clientY]
+      if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel()
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerLeave: cancel,
+    onContextMenu: (e) => {
+      e.preventDefault()
+      cancel()
+      if (!fired.current) {
+        fired.current = true
+        onLong()
+      }
+    },
+    onClick: (e) => {
+      if (fired.current) {
+        fired.current = false
+        return
+      }
+      onTap?.(e)
+    },
+  })
 }
 
 // Rendered on <body> so the tab bar and the screen's scroll container can't

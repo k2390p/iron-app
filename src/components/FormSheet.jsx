@@ -1,12 +1,29 @@
 import { useState } from 'react'
+import { useStore } from '../store'
 import { Sheet, Icon } from './ui'
 import FormDemo from './FormDemo'
 import FormPhoto from './FormPhoto'
 
-export default function FormSheet({ name, guide, demo, photo, scale, targetRir, ex, plan, onClose }) {
+function MachineNote({ noteKey }) {
+  const notes = useStore((s) => s.settings.machineNotes) || {}
+  const setSetting = useStore((s) => s.setSetting)
+  return (
+    <label className="machine-note">
+      <span className="form-k">My machine settings</span>
+      <input
+        value={notes[noteKey] || ''}
+        placeholder="e.g. backrest notch 3, seat 5"
+        onChange={(e) => setSetting('machineNotes', { ...notes, [noteKey]: e.target.value })}
+      />
+    </label>
+  )
+}
+
+export default function FormSheet({ name, guide, demo, photo, scale, targetRir, ex, plan, noteKey, onClose }) {
   const [view, setView] = useState(photo ? 'photo' : 'demo')
   return (
     <Sheet title={name} onClose={onClose}>
+      {noteKey && <MachineNote noteKey={noteKey} />}
       {!guide ? (
         <p className="muted">No guide for this exercise yet. Stop each set with the reps-left target and keep the movement slow and controlled.</p>
       ) : (

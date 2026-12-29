@@ -1,16 +1,48 @@
 // Suggest 1–3 small combos of quick-add foods that close today's protein gap
-// inside the calories left.
+// inside the calories left. When calories are used up but protein is still
+// well short, fall back to a lean shake even if it goes a little over: the
+// target already sits ~600 kcal under maintenance.
 
 const SKIP = new Set(['oil', 'coffee', 'fruit'])
 const SHAKES = new Set(['whey', 'amul-shake'])
-const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'matar-paneer', 'eggs', 'pb-sandwich', 'soya-tehri'])
+const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'palak-paneer-hp', 'matar-paneer', 'matar-paneer-hp', 'eggs', 'pb-sandwich', 'soya-tehri'])
 const DAILY_MAX = {
-  whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'matar-paneer': 1, 'pb-sandwich': 1, 'soya-tehri': 2,
+  whey: 3, 'amul-shake': 2, eggs: 1, 'hp-paneer': 2, soya: 1, 'palak-paneer': 1, 'palak-paneer-hp': 1, 'matar-paneer': 1,
+  'matar-paneer-hp': 1, 'pb-sandwich': 1, 'soya-tehri': 2,
 }
-const PER_PICK = { phulka: 3 }
+const PER_PICK = { phulka: 3, 'methi-roti': 3 }
+const OVER_OK = 200
 
+// kcalLeft may be negative when the day is already over target.
 export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = {} } = {}) {
-  if (proteinLeft < 10 || kcalLeft < 120) return []
+  if (proteinLeft < 10) return []
+  const found = kcalLeft >= 120 ? combos(items, proteinLeft, kcalLeft, { eggDay, counts }) : []
+  return found.length || proteinLeft < 20 ? found : leanTopUp(items, proteinLeft, kcalLeft, counts)
+}
+
+function leanTopUp(items, proteinLeft, kcalLeft, counts) {
+  const shakes = items.filter((i) => SHAKES.has(i.id))
+  const left = (i) => (DAILY_MAX[i.id] ?? 3) - (counts[i.id] || 0)
+  const opts = []
+  for (const a of shakes) {
+    if (left(a) >= 1) opts.push([a])
+    for (const b of shakes) if (b.id >= a.id && left(b) >= (a.id === b.id ? 2 : 1) && left(a) >= 1) opts.push([a, b])
+  }
+  return opts
+    .map((combo) => ({ combo, prot: combo.reduce((t, i) => t + i.protein, 0), kcal: combo.reduce((t, i) => t + i.kcal, 0) }))
+    .filter((r) => r.kcal - kcalLeft <= OVER_OK)
+    .sort((x, y) => Math.abs(Math.min(x.prot, proteinLeft) - proteinLeft) - Math.abs(Math.min(y.prot, proteinLeft) - proteinLeft) || x.kcal - y.kcal)
+    .slice(0, 2)
+    .map((r) => ({ ...pack(r), over: Math.max(0, r.kcal - kcalLeft) }))
+}
+
+const pack = (r) => ({
+  items: Object.values(r.combo.reduce((m, i) => ({ ...m, [i.id]: { item: i, n: (m[i.id]?.n || 0) + 1 } }), {})),
+  protein: Math.round(r.prot),
+  kcal: r.kcal,
+})
+
+function combos(items, proteinLeft, kcalLeft, { eggDay, counts }) {
   const pool = items.filter((i) => !SKIP.has(i.id) && i.protein >= 3 && i.kcal > 0 && !(i.egg && !eggDay))
   const room = (i) => {
     const daily = DAILY_MAX[i.id] ?? 3
@@ -41,7 +73,7 @@ export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = 
 
   results.sort((a, b) => b.score - a.score)
   const isMeal = (r) =>
-    r.combo.some((i) => i.id === 'phulka' || i.id === 'rice' || i.id === 'soya-tehri') &&
+    r.combo.some((i) => ['phulka', 'methi-roti', 'rice', 'soya-tehri'].includes(i.id)) &&
     !r.combo.some((i) => SHAKES.has(i.id)) &&
     r.combo.filter((i) => MAINS.has(i.id)).length <= 1
   const lead = (r) => [...r.combo].sort((a, b) => b.protein - a.protein)[0].id
@@ -52,9 +84,5 @@ export function fillGap(items, proteinLeft, kcalLeft, { eggDay = true, counts = 
   take(results.find((r) => isMeal(r) && !picked.some((p) => lead(p) === lead(r))))
   take(results.find((r) => !picked.some((p) => lead(p) === lead(r))))
 
-  return picked.slice(0, 3).map((r) => ({
-    items: Object.values(r.combo.reduce((m, i) => ({ ...m, [i.id]: { item: i, n: (m[i.id]?.n || 0) + 1 } }), {})),
-    protein: Math.round(r.prot),
-    kcal: r.kcal,
-  }))
+  return picked.slice(0, 3).map(pack)
 }
