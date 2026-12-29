@@ -662,3 +662,4 @@ body.sheet-open .scroller { overflow: hidden; }
 .cardio-pill.ph-hard { border-color: rgba(255, 55, 95, 0.6); }
 .machine-note { display: grid; gap: 6px; margin-bottom: 12px; }
 .machine-note input { background: var(--card2); border: 0; border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 16px; }
+.build-stamp { text-align: center; margin: 24px 0 8px; opacity: 0.6; }

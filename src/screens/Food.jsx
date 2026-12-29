@@ -503,6 +503,8 @@ export default function Food() {
           <p className="muted small">Hold a custom tile to remove it.</p>
         </Sheet>
       )}
+
+      <p className="muted small build-stamp">App version {__BUILD__}</p>
     </div>
   )
 }

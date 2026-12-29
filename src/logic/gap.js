@@ -3,7 +3,7 @@
 // well short, fall back to a lean shake even if it goes a little over: the
 // target already sits ~600 kcal under maintenance.
 
-const SKIP = new Set(['oil', 'coffee', 'fruit'])
+const SKIP = new Set(['oil', 'coffee', 'fruit', 'guava', 'papaya', 'pomegranate'])
 const SHAKES = new Set(['whey', 'amul-shake'])
 const MAINS = new Set(['hp-paneer', 'soya', 'palak-paneer', 'palak-paneer-hp', 'matar-paneer', 'matar-paneer-hp', 'eggs', 'pb-sandwich', 'soya-tehri'])
 const DAILY_MAX = {

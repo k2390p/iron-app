@@ -45,6 +45,9 @@ export const FOODS = [
   { id: 'rice', name: 'Rice', portion: '150 g cooked', protein: 4, kcal: 200, group: 'meal' },
   { id: 'sabzi', name: 'Sabzi', portion: '150 g', protein: 3, kcal: 100, group: 'meal' },
   { id: 'fruit', name: 'Fruit', portion: '150 g', protein: 1, kcal: 80, group: 'meal' },
+  { id: 'guava', name: 'Thai guava', portion: '150 g · about ⅓ of a big one', protein: 4, kcal: 100, group: 'meal' },
+  { id: 'papaya', name: 'Papaya, ripe', portion: '200 g · 1 bowl of cubes', protein: 1, kcal: 85, group: 'meal' },
+  { id: 'pomegranate', name: 'Pomegranate', portion: '100 g seeds · about ½ a fruit', protein: 2, kcal: 85, group: 'meal' },
   { id: 'oil', name: 'Oil / ghee', portion: '5 g · 1 tsp', protein: 0, kcal: 45, group: 'meal' },
   { id: 'coffee', name: 'Sleepy Owl coffee', portion: '2 g coffee + 150 ml milk', protein: 5, kcal: 95, group: 'meal' },
 ]

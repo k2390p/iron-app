@@ -45,6 +45,7 @@ for engine in ("chromium", "webkit"):
 
         t = tiles()
         assert "Methi roti" in t, t
+        assert all(f in t for f in ("Thai guava", "Papaya, ripe", "Pomegranate")), t
         assert "Matar paneer (HP)" in t and "Palak paneer (HP)" in t and "Matar paneer" not in t, t
         assert page.locator(".food-tile", has_text="HP paneer").locator(".food-macros").inner_text().startswith("25 g · 204")
         menu_hp = page.locator(".menu-card").inner_text()
