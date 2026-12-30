@@ -215,7 +215,14 @@ export function WeightTargetChart({ weights, today, big = false }) {
     pts.length - 1
   )
   const avgNow = avgWeight(weights, today)
-  const diff = avgNow != null ? avgNow - targetWeight(today) : null
+  const week = weights.filter((w) => w.date >= addDays(today, -6) && w.date <= today)
+  // A 7-day average describes the middle of its window, so judge it against
+  // the target for that day; against today's target it reads ~0.4 kg behind
+  // even when exactly on pace.
+  const mid = week.length ? addDays(week[0].date, Math.round(week.reduce((a, w) => a + daysBetween(week[0].date, w.date), 0) / week.length)) : today
+  const tgtMid = targetWeight(mid)
+  const diff = avgNow != null ? avgNow - tgtMid : null
+  const latest = weights[weights.length - 1]
   const step = big ? (max - min > 12 ? 2 : 1) : null
   const ticks = big
     ? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step)
@@ -297,10 +304,14 @@ export function WeightTargetChart({ weights, today, big = false }) {
           <span className="muted">Log weight each morning. Dashed line = target path, green = your 7-day average.</span>
         ) : (
           <span className={diff <= 0.3 ? 'green' : 'pink'}>
-            {Math.abs(diff) <= 0.3
-              ? 'On track'
-              : `${Math.abs(diff).toFixed(1)} kg ${diff < 0 ? 'ahead of' : 'behind'} target path`}{' '}
-            (target today {targetWeight(today).toFixed(1)} kg)
+            {Math.abs(diff) <= 0.3 ? 'On track' : `${Math.abs(diff).toFixed(1)} kg ${diff < 0 ? 'ahead of' : 'behind'} target path`}
+            <span className="muted">
+              {' '}
+              · 7-day avg {avgNow.toFixed(1)} vs {tgtMid.toFixed(1)}
+            </span>
+            <div className="muted">
+              Latest {latest.kg} kg ({fmtDate(latest.date, { day: 'numeric', month: 'short' })}) · target today {targetWeight(today).toFixed(1)}
+            </div>
           </span>
         )}
       </div>
