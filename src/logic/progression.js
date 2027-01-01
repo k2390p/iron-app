@@ -1,3 +1,5 @@
+import { barKg } from './plates.js'
+
 const DB_STEPS = [
   1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 37.5, 40,
   42.5, 45, 47.5, 50,
@@ -196,11 +198,11 @@ const RAMPS = {
 export function rampSets(ex, workLoad) {
   if (!ex.ramp || !workLoad) return []
   const steps = RAMPS[ex.ramp].map(([pct, reps]) => ({ load: roundLoad(ex, workLoad * pct, 'down'), reps }))
-  if (ex.ramp === 'heavy' && ex.equip === 'barbell') steps.unshift({ load: 20, reps: 10 })
+  if (ex.ramp === 'heavy' && ex.equip === 'barbell') steps.unshift({ load: barKg(ex), reps: 10 })
   if (ex.ramp === 'heavy' && ex.equip === 'plates') steps.unshift({ load: 0, reps: 10 })
   const out = []
   for (const s of steps) {
-    const load = ex.equip === 'barbell' ? Math.max(20, s.load) : s.load
+    const load = ex.equip === 'barbell' ? Math.max(barKg(ex), s.load) : s.load
     if (load >= workLoad || out.some((o) => o.load === load)) continue
     out.push({ ...s, load })
   }

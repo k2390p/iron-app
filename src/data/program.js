@@ -84,7 +84,7 @@ export const DAYS = [
     warmup: [...GENERAL, 'Glute bridge 2 × 12, bodyweight good morning 1 × 10'],
     exercises: [
       ex('rdl', 'Romanian deadlift', 4, 6, 10, 180, '2', 2, 50, 'barbell', { note: 'Soft knees, bar close, stop at hamstring stretch', ramp: 'heavy' }),
-      ex('hip-thrust', 'Hip thrust machine', 3, 8, 12, 120, '1', 1, 40, 'machine', { note: '1 s squeeze at top' }),
+      ex('hip-thrust', 'Hip thrust machine', 3, 8, 12, 120, '1', 1, 40, 'barbell', { bar: 10, setup: 'Log plates + the 10 kg arm', note: '1 s squeeze at top' }),
       ex('leg-press-high', 'Leg press, feet high', 3, 10, 15, 120, '1–2', 2, 90, 'plates'),
       ex('leg-curl-2', 'Leg curl', 3, 10, 15, 90, '0–1', 1, 27.5, 'machine'),
       ex('leg-ext-2', 'Leg extension', 2, 15, 20, 60, '0–1', 1, 25, 'machine'),

@@ -5,7 +5,7 @@ import { formFor, formKey, effortScale } from '../data/form'
 import { demoFor } from '../data/demos'
 import { photoFor } from '../data/photos'
 import { exercisePlan, repsText, targetRir, adjustAfterSet, exName, loadUp, loadDown, fmtLoad, rampSets } from '../logic/progression'
-import { perSide } from '../logic/plates'
+import { perSide, barKg } from '../logic/plates'
 import { fmtClock, fmtDate, fmtDuration } from '../logic/dates'
 import { unlockAudio, useWakeLock } from '../logic/device'
 import { say, spokenKg, voiceSupported, voiceMode } from '../logic/voice'
@@ -84,7 +84,7 @@ function Plates({ ex, load }) {
   const p = perSide(ex, load)
   if (!p) return null
   if (p.side <= 0)
-    return <div className="plates muted small">{ex.equip === 'barbell' ? 'Empty bar (20 kg)' : 'No plates'}</div>
+    return <div className="plates muted small">{ex.equip === 'barbell' ? `Empty bar (${barKg(ex)} kg)` : 'No plates'}</div>
   return (
     <div className="plates">
       <span className="plates-k">Per side</span>
@@ -307,7 +307,7 @@ function ExerciseCard({ item, session, expanded, onToggle, onLogged }) {
                   const id = `${key}:r${i}`
                   return (
                     <button key={id} className={'ramp-chip tnum' + (session.warm?.[id] ? ' on' : '')} onClick={() => toggleWarm(id)}>
-                      {ex.equip === 'plates' && r.load === 0 ? 'Empty' : ex.equip === 'barbell' && r.load === 20 ? 'Bar' : r.load} × {r.reps}
+                      {ex.equip === 'plates' && r.load === 0 ? 'Empty' : ex.equip === 'barbell' && r.load === barKg(ex) ? 'Bar' : r.load} × {r.reps}
                     </button>
                   )
                 })}
