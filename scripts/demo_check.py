@@ -25,6 +25,10 @@ def open_day(b, day, reduced=False):
     page.wait_for_timeout(400)
     page.locator(".ex-card.open .cue-line").click()
     page.wait_for_timeout(500)
+    movement = page.locator(".form-view button", has_text="Movement")
+    if movement.count():
+        movement.click()
+        page.wait_for_timeout(300)
     return page
 
 

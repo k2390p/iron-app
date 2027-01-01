@@ -102,8 +102,9 @@ export const DAYS = [
         { tag: 'B1', setup: 'Pulleys lowest · kg per side', note: 'Hands finish at chin height', next: 'rear-delt-deck' }),
       ex('rear-delt-deck', 'Rear-delt pec deck', 2, 15, 20, 60, '1', 1, 20, 'machine', { tag: 'B2' }),
       ex('seated-lateral', 'Seated DB lateral raise', 3, 15, 20, 45, '0–1', 1, 5, 'db', { tag: 'C', repsFirst: true }),
-      ex('cable-curl', 'Cable curl', 3, 12, 15, 0, '1', 1, 20, 'machine', { tag: 'D1', next: 'pushdown-pump' }),
-      ex('pushdown-pump', 'Rope pushdown', 3, 12, 15, 60, '1', 1, 20, 'machine', { tag: 'D2' }),
+      ex('bayesian-curl', 'Bayesian cable curl', 3, 12, 15, 0, '1', 1, 7.5, 'machine',
+        { tag: 'D1', setup: 'One arm at a time · pulley low, face away', next: 'oh-ext-pump' }),
+      ex('oh-ext-pump', 'Overhead cable extension', 3, 12, 15, 60, '1', 1, 15, 'machine', { tag: 'D2', note: 'Elbow aches → rope pushdown instead' }),
     ],
   },
 ]
@@ -122,6 +123,8 @@ export const SWAPS = {
   'smith-squat': ['Barbell back squat'],
   'incline-db-curl': ['Cable curl'],
   'oh-ext': ['Rope pushdown'],
+  'oh-ext-pump': ['Rope pushdown'],
+  'bayesian-curl': ['Cable curl'],
 }
 
 export const dayById = (id) => DAYS.find((d) => d.id === id)

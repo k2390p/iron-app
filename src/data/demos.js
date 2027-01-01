@@ -376,6 +376,15 @@ export const DEMOS = {
     scene: [{ t: 'circle', c: [200, 184], r: 4 }],
     props: [{ t: 'cable', from: [200, 184], at: 'W' }, { t: 'handle', at: 'W' }],
   }),
+  'bayesian-curl': curl({
+    scene: [{ t: 'circle', c: [24, 150], r: 5 }],
+    props: [{ t: 'cable', from: [24, 150], at: 'W' }, { t: 'handle', at: 'W' }],
+    frames: [
+      { ankle: [124, 184], ankle2: [88, 184], hip: [106, 96], torso: 4, uarm: 200, farm: 200 },
+      { ankle: [124, 184], ankle2: [88, 184], hip: [106, 96], torso: 4, uarm: 198, farm: 15 },
+    ],
+    labels: [{ at: [236, -18], text: 'Face away, arm starts behind you', anchor: 'end' }, { at: [236, -6], text: 'Elbow stays back as you curl', anchor: 'end' }],
+  }),
 
   'rope-pushdown': {
     view: 'side',

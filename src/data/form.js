@@ -587,6 +587,28 @@ export const FORM = {
     breathe: 'Breathe out as you curl.',
   },
 
+  'bayesian-curl': {
+    muscles: 'Biceps (long head)',
+    feel: 'A stretch in the biceps at the bottom, then a hard squeeze at the top.',
+    setup: [
+      'D-handle on a low pulley. Stand facing away from the stack.',
+      'Step forward until the cable pulls your arm slightly behind your body.',
+      'Staggered stance, chest up. The other hand can hold the frame.',
+    ],
+    cues: [
+      'Start with the arm straight and a little behind you: feel the stretch',
+      'Curl without letting the elbow swing forward',
+      'Squeeze at the top, lower over 2 seconds',
+      'All reps on one arm, then the other',
+    ],
+    mistakes: ['Elbow drifting forward, which turns it into a normal curl.', 'Twisting the torso to move the weight.', 'Cutting the stretch short at the bottom.'],
+    faq: [
+      { q: 'Why this instead of a normal cable curl?', a: 'With the arm behind the body the biceps is worked in a stretched position, where training tends to build more size. It suits Saturday because Wednesday\u2019s incline curl already covers the heavier work.' },
+      { q: 'What weight?', a: 'Lighter than you\u2019d think: start around half of what you use for a two-arm cable curl, per arm.' },
+    ],
+    breathe: 'Breathe out as you curl.',
+  },
+
   'assisted-pullup': {
     muscles: 'Lats, biceps',
     feel: 'Lats.',
@@ -603,6 +625,7 @@ const ALIAS = {
   'leg-curl-2': 'leg-curl',
   'leg-ext-2': 'leg-ext',
   'pushdown-pump': 'rope-pushdown',
+  'oh-ext-pump': 'oh-ext',
   'rear-delt-deck': 'rev-pec-deck',
 }
 
@@ -668,6 +691,7 @@ const EFFORT = {
   'seated-calf': ['you can\u2019t rise as high', 'you bounce out of the bottom'],
   'knee-raise': ['your knees stop short of hip height', 'you swing your legs'],
   'cable-curl': CURL,
+  'bayesian-curl': ['you slow before your forearm passes vertical', 'your elbow swings forward or your torso twists'],
   'assisted-pullup': ['you slow before your chin reaches the bar', 'you kick, or your chin no longer clears the bar'],
 }
 
