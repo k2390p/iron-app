@@ -499,7 +499,8 @@ export default function Workout({ session, onExit }) {
 
   const onLogged = (item, setNo, vals) => {
     const { ex } = item
-    const partner = ex.next && items.find((it) => it.ex.id === ex.next)
+    const pair = ex.next && items.find((it) => it.ex.id === ex.next)
+    const partner = pair && pair.logged.length < pair.planned ? pair : null
     const leader = items.find((it) => it.ex.next === ex.id)
     const thisDone = setNo >= item.planned
     setWarmOpen(false)
@@ -527,7 +528,8 @@ export default function Workout({ session, onExit }) {
       next = items.find((it) => it.ex.id !== ex.id && it.logged.length < it.planned) || null
       nextNo = next ? next.logged.length + 1 : 1
     }
-    const bonus = vals?.rir === 0 && ex.rest > 0 ? ZERO_LEFT_BONUS : 0
+    const rest = ex.rest || pair?.ex.rest || 0
+    const bonus = vals?.rir === 0 && rest > 0 ? ZERO_LEFT_BONUS : 0
     const cardioNext = day.finisher && !session.cardio
     const doneText = cardioNext ? 'Last set done. Treadmill 4×4 next.' : 'Last set done. Finish when ready.'
     const label = next ? `${next.ex.tag ? next.ex.tag + ' ' : ''}${next.name} · set ${nextNo}` : doneText
@@ -540,7 +542,7 @@ export default function Workout({ session, onExit }) {
         cue: guide ? guide.cues[nextNo % guide.cues.length] : null,
       }
     }
-    if (ex.rest > 0) startRest(ex.rest + bonus, label, { key: next?.key ?? null, bonus, speech })
+    if (rest > 0) startRest(rest + bonus, label, { key: next?.key ?? null, bonus, speech })
   }
 
   const totalSets = items.reduce((a, it) => a + it.planned, 0)
